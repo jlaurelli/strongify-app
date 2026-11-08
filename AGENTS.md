@@ -12,8 +12,7 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 
 - Use the vocabulary in `GLOSSARY.md` for names in code, UI copy and conversation.
 - Read `docs/adr/` before changing architecture, storage, or how weights are stored.
-- Domain rules live in `src/domain/` as plain TypeScript with no React Native imports, covered by `npm test`.
-- Data access lives in `src/db/` as plain functions taking a `Database` (expo-sqlite in the app, in-memory better-sqlite3 in tests). They enforce the domain rules and throw `RuleViolation` when an operation would break one; screens should call these rather than querying tables directly.
+- Domain rules live in `src/domain/`; data access in `src/db/`, as functions taking a `Database` (expo-sqlite in the app, in-memory better-sqlite3 in tests) that throw `RuleViolation` when an operation would break a rule.
 - After changing `src/db/schema.ts`, run `npm run db:generate` to create a migration.
 - `src/domain/catalog.ts` is generated: edit `docs/built-in-catalog.md`, then run `npm run generate:catalog`.
 
