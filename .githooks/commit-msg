@@ -1,0 +1,9 @@
+#!/bin/sh
+# The user is the sole author of every commit (~/projects/CLAUDE.md):
+# rejects co-author trailers and Claude attribution lines.
+
+if git stripspace --strip-comments < "$1" |
+  grep -qiE '^co-authored-by:|generated with \[?claude|noreply@anthropic\.com'; then
+  echo "Commit message has a co-author or Claude attribution line; remove it and commit again." >&2
+  exit 1
+fi
