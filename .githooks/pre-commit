@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks the commit if the type check, linter or tests fail.
+npm run --silent check
