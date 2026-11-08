@@ -1,11 +1,9 @@
 import { and, eq, ne, sql } from 'drizzle-orm';
-import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
 import { BUILT_IN_EXERCISES, BUILT_IN_ROUTINES, type BuiltInRoutine } from '@/domain/catalog';
 
+import type { Database } from './database';
 import * as schema from './schema';
-
-export type Database = BaseSQLiteDatabase<'sync', any, typeof schema>;
 
 /**
  * Brings the settings row and built-in catalog up to date. Runs on every launch.

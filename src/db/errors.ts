@@ -1,0 +1,25 @@
+export type RuleViolationCode =
+  | 'notFound'
+  | 'exerciseNameEmpty'
+  | 'exerciseNameTaken'
+  | 'exerciseKindLocked'
+  | 'activeWorkoutExists'
+  | 'workoutNotActive'
+  | 'invalidWorkoutTimes'
+  | 'setIncomplete'
+  | 'nothingLogged';
+
+/** An operation was refused because it would break a rule of the domain. */
+export class RuleViolation extends Error {
+  constructor(
+    readonly code: RuleViolationCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'RuleViolation';
+  }
+}
+
+export function notFound(what: string, id: string): RuleViolation {
+  return new RuleViolation('notFound', `${what} not found: ${id}`);
+}
