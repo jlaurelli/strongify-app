@@ -55,7 +55,8 @@
     "db:generate": "drizzle-kit generate",
     "typecheck": "node ./scripts/ensure-expo-env.js && tsc --noEmit",
     "check": "npm run typecheck && npm run lint && npm test",
-    "prepare": "git config core.hooksPath .githooks"
+    "prepare": "git config core.hooksPath .githooks",
+    "check:generated": "sh ./scripts/check-generated.sh"
   },
   "private": true,
   "jest": {
