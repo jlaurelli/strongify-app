@@ -37,6 +37,8 @@ for (const line of md.split('\n')) {
 }
 
 const slug = (s) => s.toLowerCase().replace(/\s+/g, '-');
+// Emits a value as a safely escaped single-quoted string literal.
+const str = (s) => `'${JSON.stringify(s).slice(1, -1).replace(/'/g, "\\'")}'`;
 
 const out = `// Generated from docs/built-in-catalog.md by scripts/generate-catalog.js. Do not edit by hand.
 
@@ -51,17 +53,17 @@ export type BuiltInRoutine = {
 };
 
 export const BUILT_IN_EXERCISES: readonly BuiltInExercise[] = [
-${exercises.map((e) => `  { id: '${e.id}', name: '${e.name}', kind: '${e.kind}' },`).join('\n')}
+${exercises.map((e) => `  { id: ${str(e.id)}, name: ${str(e.name)}, kind: ${str(e.kind)} },`).join('\n')}
 ];
 
 export const BUILT_IN_ROUTINES: readonly BuiltInRoutine[] = [
 ${routines
   .map(
     (r) => `  {
-    id: '${slug(r.name)}',
-    name: '${r.name}',
+    id: ${str(slug(r.name))},
+    name: ${str(r.name)},
     exercises: [
-${r.exercises.map((e) => `      { exerciseId: '${e.exerciseId}', targetSets: [${e.targetSets.join(', ')}] },`).join('\n')}
+${r.exercises.map((e) => `      { exerciseId: ${str(e.exerciseId)}, targetSets: [${e.targetSets.join(', ')}] },`).join('\n')}
     ],
   },`,
   )
