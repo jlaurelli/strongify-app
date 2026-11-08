@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const root = path.join(__dirname, '..');
+const root = process.cwd();
 const md = fs.readFileSync(path.join(root, 'docs/built-in-catalog.md'), 'utf8');
 
 const KINDS = { WR: 'weightReps', BR: 'bodyweightReps', WB: 'weightedBodyweight', D: 'duration' };

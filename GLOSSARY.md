@@ -26,6 +26,10 @@ _Avoid_: Template, workout, plan, program
 A planned Set within a Routine, with optional weight and reps.
 _Avoid_: Goal, prescribed set
 
+**Customised**:
+The state of a built-in Exercise or Routine that the lifter has edited or Archived. App updates never change a Customised built-in.
+_Avoid_: Modified, overridden
+
 **Archived**:
 The state of an Exercise or Routine that has been removed from use but is kept because history refers to it. Archived items are hidden from pickers.
 _Avoid_: Deleted, hidden
