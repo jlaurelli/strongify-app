@@ -23,8 +23,9 @@ export function personalRecords<K extends ExerciseKind>(
 
 /**
  * Personal Records set by a Workout: those where a Workout Set strictly beats
- * everything in `history`. A record with nothing earlier to beat (first time
- * doing the Exercise, or first time at a weight) is not reported as new.
+ * everything in `history`. The first time an Exercise is done, its overall
+ * records all count as new; a per-weight record only counts once that exact
+ * weight has been lifted before.
  */
 export function newPersonalRecords<K extends ExerciseKind>(
   kind: K,
@@ -33,13 +34,22 @@ export function newPersonalRecords<K extends ExerciseKind>(
 ): PersonalRecord[] {
   const before = bestByKey(kind, history);
   const after = bestByKey(kind, workout);
+  const firstTime = before.size === 0;
   const result: PersonalRecord[] = [];
   for (const [key, candidate] of after) {
     const previous = before.get(key);
-    if (previous && candidate.score > previous.score) result.push(candidate.record);
+    const isNew = previous
+      ? candidate.score > previous.score
+      : firstTime && !PER_WEIGHT_RECORDS.has(candidate.record.type);
+    if (isNew) result.push(candidate.record);
   }
   return result;
 }
+
+const PER_WEIGHT_RECORDS: ReadonlySet<PersonalRecord['type']> = new Set([
+  'mostRepsAtWeight',
+  'mostRepsAtAddedLoad',
+]);
 
 /** Best candidate per record key; ties keep the earliest Set. */
 function bestByKey<K extends ExerciseKind>(

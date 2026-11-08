@@ -66,8 +66,16 @@ describe('newPersonalRecords', () => {
     expect(fresh.map((r) => r.type)).toContain('heaviestWeight');
   });
 
-  it('reports nothing on the first time doing an Exercise', () => {
-    expect(newPersonalRecords('weightReps', [], [set(kg(100), 5)])).toEqual([]);
+  it('reports overall records, but not per-weight ones, the first time doing an Exercise', () => {
+    const fresh = newPersonalRecords('weightReps', [], [set(kg(100), 5), set(kg(90), 8)]);
+    expect(fresh.map((r) => r.type).sort()).toEqual(['bestEstimated1RM', 'heaviestWeight']);
+  });
+
+  it('treats an Exercise with only Warm-up Sets in history as done for the first time', () => {
+    const fresh = newPersonalRecords('bodyweightReps', [{ reps: 5, isWarmUp: true }], [
+      { reps: 10, isWarmUp: false },
+    ]);
+    expect(fresh).toEqual([{ type: 'mostReps', reps: 10 }]);
   });
 
   it('reports more reps at a weight only if that exact mass was lifted before', () => {
