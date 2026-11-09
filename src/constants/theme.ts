@@ -5,6 +5,7 @@ export const Colors = {
     backgroundElement: '#F0F0F3',
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
+    danger: '#CE2C31',
     /** Untouched values: the Placeholder a Set will log if completed as is. */
     textPlaceholder: '#A0A4AB',
     accent: '#3B6FE0',
@@ -19,6 +20,7 @@ export const Colors = {
     backgroundElement: '#212225',
     backgroundSelected: '#2E3135',
     textSecondary: '#B0B4BA',
+    danger: '#FF6369',
     textPlaceholder: '#5F636A',
     accent: '#5B8DEF',
     onAccent: '#000000',

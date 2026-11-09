@@ -2,6 +2,7 @@
 import { RuleViolation } from '../errors';
 import {
   createExercise,
+  findExercise,
   getExercise,
   listExercises,
   removeExercise,
@@ -19,6 +20,14 @@ describe('exercises', () => {
     const db = createSeededTestDatabase();
     const id = createExercise(db, { name: '  Zercher Squat ', kind: 'weightReps' });
     expect(getExercise(db, id)).toMatchObject({ name: 'Zercher Squat', builtIn: false, customised: false });
+  });
+
+  it('finds an Exercise by id, or nothing once it is deleted', () => {
+    const db = createSeededTestDatabase();
+    const id = createExercise(db, { name: 'Zercher Squat', kind: 'weightReps' });
+    expect(findExercise(db, id)).toMatchObject({ name: 'Zercher Squat' });
+    removeExercise(db, id);
+    expect(findExercise(db, id)).toBeNull();
   });
 
   it('rejects empty and duplicate names', () => {

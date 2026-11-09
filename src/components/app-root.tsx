@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import type { Database } from '@/db/database';
 import { DatabaseProvider } from '@/components/database-provider';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
+import { ColorSchemeContext } from '@/hooks/use-theme';
 
 /** The root Stack's settings: the tabs always sit beneath the Active Workout, even when it is opened by link. */
 export const ROOT_STACK_SETTINGS = { anchor: '(tabs)' };
@@ -23,12 +24,14 @@ export function AppRoot({ db }: { db: Database }) {
 function ThemedApp() {
   const scheme = useAppColorScheme();
   return (
-    <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="active-workout" options={{ presentation: 'fullScreenModal' }} />
-      </Stack>
-    </ThemeProvider>
+    <ColorSchemeContext value={scheme}>
+      <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="active-workout" options={{ presentation: 'fullScreenModal' }} />
+        </Stack>
+      </ThemeProvider>
+    </ColorSchemeContext>
   );
 }

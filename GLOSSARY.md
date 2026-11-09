@@ -83,3 +83,9 @@ _Avoid_: e1RM, max
 **Display Unit**:
 The lifter's chosen unit (kg or lb) for showing weights and for new entries. Changing it never alters what was logged; each Set keeps the unit it was entered in.
 _Avoid_: Unit setting, preferred unit
+
+### Data
+
+**Backup**:
+A JSON file holding all of the lifter's data (settings, Exercises, Routines and Workouts), exported from Settings and imported to restore it. Weights keep the value and unit as entered.
+_Avoid_: Dump, snapshot, save file

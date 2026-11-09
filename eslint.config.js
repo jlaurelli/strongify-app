@@ -5,7 +5,8 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*'],
+    // .claude/worktrees holds agent checkouts of this repo.
+    ignores: ['dist/*', '.claude/**'],
   },
   {
     // Domain rules are plain TypeScript, testable without a device or database.
