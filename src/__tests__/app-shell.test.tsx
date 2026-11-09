@@ -11,7 +11,19 @@ describe('App shell', () => {
     expect(screen.getByRole('header', { name: 'History' })).toBeOnTheScreen();
   });
 
-  it.each(['/', '/workout', '/exercises', '/exercises/new', '/exercises/archived', '/exercises/pull-up/edit', '/settings'])('writes nothing when %s is opened by link', async (url) => {
+  it.each([
+    '/',
+    '/workout',
+    '/workout/routines',
+    '/workout/routines/new',
+    '/workout/routines/push',
+    '/workout/routines/missing',
+    '/exercises',
+    '/exercises/new',
+    '/exercises/archived',
+    '/exercises/pull-up/edit',
+    '/settings',
+  ])('writes nothing when %s is opened by link', async (url) => {
     const db = createSeededTestDatabase();
     const changes = () => db.$client.prepare('select total_changes() as n').get();
     const before = changes();
