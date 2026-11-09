@@ -54,6 +54,11 @@ jest.mock('expo-file-system', () => {
   };
 });
 
+// expo-document-picker opens the system file picker; tests choose what the lifter picks with mockResolvedValueOnce.
+jest.mock('expo-document-picker', () => ({
+  getDocumentAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+}));
+
 // expo-sharing opens the system share sheet; tests check what the app asked it to share.
 jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(async () => true),

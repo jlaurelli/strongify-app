@@ -1,0 +1,169 @@
+/** @jest-environment node */
+import { exportBackup } from '../backup';
+import { importBackup } from '../backup-import';
+import type { Database } from '../database';
+import { RuleViolation } from '../errors';
+import { createExercise, listExercises, removeExercise, updateExercise } from '../exercises';
+import { createRoutine, listRoutines, removeRoutine } from '../routines';
+import { getSettings, updateSettings } from '../settings';
+import { createSeededTestDatabase } from '../testing/test-database';
+import {
+  addExerciseToWorkout,
+  addSet,
+  completeSet,
+  getWorkout,
+  logPastWorkout,
+  setWorkoutExerciseNotes,
+  startWorkout,
+  updateSet,
+  updateWorkout,
+} from '../workouts';
+
+const exportedAt = new Date(Date.UTC(2026, 10, 9, 12, 0));
+const at = (day: number, hour: number, minute = 0) => new Date(2026, 10, day, hour, minute);
+
+/** A lifter's data: settings, custom and edited Exercises and Routines, a past Workout and an Active Workout. */
+function databaseWithHistory() {
+  const db = createSeededTestDatabase();
+  updateSettings(db, { theme: 'light', defaultRestSeconds: 150 });
+  const plankHoldId = createExercise(db, { name: 'Plank Hold', kind: 'duration', restSeconds: 60 });
+  updateExercise(db, 'bench-press-barbell', { name: 'Bench' });
+  removeExercise(db, 'bench-press-dumbbell');
+  createRoutine(db, {
+    name: 'Upper',
+    exercises: [
+      { exerciseId: 'bench-press-barbell', targetSets: [{ load: { value: 225, unit: 'lb' }, reps: 5, durationSeconds: null }] },
+      { exerciseId: plankHoldId, targetSets: [{ load: null, reps: null, durationSeconds: 60 }] },
+    ],
+  });
+  removeRoutine(db, 'legs');
+
+  const workoutId = logPastWorkout(db, { name: 'Bench day', routineId: 'push', startedAt: at(2, 9), finishedAt: at(2, 10) });
+  updateWorkout(db, workoutId, { notes: 'Felt strong' });
+  const entryId = addExerciseToWorkout(db, workoutId, 'bench-press-barbell');
+  setWorkoutExerciseNotes(db, entryId, 'Seat 4');
+  const firstSetId = getWorkout(db, workoutId).exercises[0].sets[0].id;
+  updateSettings(db, { displayUnit: 'lb' });
+  updateSet(db, firstSetId, { load: 135, reps: 10, isWarmUp: true });
+  completeSet(db, firstSetId, at(2, 9, 5));
+  const secondSetId = addSet(db, entryId);
+  updateSet(db, secondSetId, { load: 227.5, reps: 5 });
+  completeSet(db, secondSetId, at(2, 9, 10));
+
+  const activeId = startWorkout(db, { routineId: 'pull', now: at(3, 18) });
+  const activeSetId = getWorkout(db, activeId).exercises[0].sets[0].id;
+  updateSet(db, activeSetId, { load: 60, reps: 8 });
+  completeSet(db, activeSetId, at(3, 18, 5));
+  return db;
+}
+
+/** Exports, edits the plain JSON the way a person with a text editor might, and returns it as file text. */
+function editedBackup(db: Database, edit: (backup: any) => void): string {
+  const backup = JSON.parse(JSON.stringify(exportBackup(db, exportedAt)));
+  edit(backup);
+  return JSON.stringify(backup);
+}
+
+function importError(db: Database, text: string): RuleViolation {
+  try {
+    importBackup(db, text);
+  } catch (error) {
+    if (error instanceof RuleViolation) return error;
+    throw error;
+  }
+  throw new Error('Expected the import to be refused');
+}
+
+describe('JSON import', () => {
+  it('restores a backup so that exporting again gives an identical document', () => {
+    const original = exportBackup(databaseWithHistory(), exportedAt);
+
+    const db = createSeededTestDatabase();
+    importBackup(db, JSON.stringify(original));
+
+    expect(exportBackup(db, exportedAt)).toStrictEqual(original);
+  });
+
+  it('restores built-ins that are missing from the backup', () => {
+    const db = databaseWithHistory();
+    const text = editedBackup(db, (backup) => {
+      backup.exercises = backup.exercises.filter((e: { id: string }) => e.id !== 'arnold-press');
+      backup.routines = backup.routines.filter((r: { id: string }) => r.id !== 'full-body');
+    });
+
+    importBackup(db, text);
+
+    expect(listExercises(db).map((e) => e.name)).toContain('Arnold Press (Dumbbell)');
+    expect(listRoutines(db).map((r) => r.name)).toContain('Full Body');
+  });
+
+  it('leaves existing data exactly as it was when writing fails partway through', () => {
+    const db = databaseWithHistory();
+    const before = exportBackup(db, exportedAt);
+    const text = editedBackup(db, (backup) => {
+      backup.settings.displayUnit = 'kg';
+      backup.workouts.pop();
+    });
+    // Simulates the phone failing mid-write (e.g. storage full) once old data is deleted and new rows are going in.
+    db.$client.exec(`CREATE TRIGGER fail_mid_import BEFORE INSERT ON sets BEGIN SELECT RAISE(ABORT, 'disk full'); END`);
+
+    expect(() => importBackup(db, text)).toThrow('disk full');
+
+    db.$client.exec('DROP TRIGGER fail_mid_import');
+    expect(exportBackup(db, exportedAt)).toStrictEqual(before);
+    expect(getSettings(db).displayUnit).toBe('lb');
+  });
+
+  describe('refuses a file that is not a valid backup, leaving existing data untouched', () => {
+    const cases: [string, (db: Database) => string, RegExp][] = [
+      ['a file that is not JSON', () => 'Back Squat,100,kg,5', /not JSON/],
+      ['JSON that is not a backup', () => JSON.stringify([{ date: '2026-11-02' }]), /not a Strongify backup/],
+      ['another app’s JSON', () => JSON.stringify({ format: 'hevy-export', version: 1 }), /not a Strongify backup/],
+      ['an unknown version', (db) => editedBackup(db, (b) => (b.version = 2)), /version 2/],
+      ['a missing field', (db) => editedBackup(db, (b) => delete b.exercises[0].kind), /exercises\[0\]\.kind/],
+      ['a missing list', (db) => editedBackup(db, (b) => delete b.workouts), /workouts/],
+      ['an unknown field', (db) => editedBackup(db, (b) => (b.routines[0].colour = 'red')), /routines\[0\]\.colour/],
+      ['a bad Exercise Kind', (db) => editedBackup(db, (b) => (b.exercises[0].kind = 'cardio')), /exercises\[0\]\.kind/],
+      ['a bad unit', (db) => editedBackup(db, (b) => (b.workouts[0].exercises[0].sets[0].load.unit = 'stone')), /load\.unit/],
+      ['a bad theme', (db) => editedBackup(db, (b) => (b.settings.theme = 'pink')), /settings\.theme/],
+      ['a number as text', (db) => editedBackup(db, (b) => (b.workouts[0].exercises[0].sets[0].reps = '5')), /sets\[0\]\.reps/],
+      ['negative reps', (db) => editedBackup(db, (b) => (b.workouts[0].exercises[0].sets[0].reps = -1)), /sets\[0\]\.reps/],
+      ['a bad date', (db) => editedBackup(db, (b) => (b.workouts[0].startedAt = '2 Nov 2026')), /workouts\[0\]\.startedAt/],
+      [
+        'a Routine using a missing Exercise',
+        (db) => editedBackup(db, (b) => (b.routines[0].exercises[0].exerciseId = 'no-such-exercise')),
+        /no-such-exercise/,
+      ],
+      [
+        'a Workout using a missing Exercise',
+        (db) => editedBackup(db, (b) => (b.workouts[0].exercises[0].exerciseId = 'no-such-exercise')),
+        /no-such-exercise/,
+      ],
+      ['a Workout from a missing Routine', (db) => editedBackup(db, (b) => (b.workouts[0].routineId = 'no-such-routine')), /no-such-routine/],
+      ['a repeated Exercise id', (db) => editedBackup(db, (b) => (b.exercises[1].id = b.exercises[0].id)), /exercises\[1\]\.id/],
+      [
+        'two active Exercises with the same name',
+        (db) => editedBackup(db, (b) => (b.exercises[1].name = ` ${b.exercises[0].name.toUpperCase()} `)),
+        /exercises\[1\]\.name/,
+      ],
+      ['an empty Exercise name', (db) => editedBackup(db, (b) => (b.exercises[0].name = '  ')), /exercises\[0\]\.name/],
+      ['two Active Workouts', (db) => editedBackup(db, (b) => (b.workouts[0].finishedAt = null)), /Active Workout/],
+      [
+        'a Workout that finishes before it starts',
+        (db) => editedBackup(db, (b) => (b.workouts[0].finishedAt = '2026-11-01T00:00:00.000Z')),
+        /workouts\[0\]\.finishedAt/,
+      ],
+    ];
+
+    it.each(cases)('%s', (_, makeFile, reason) => {
+      const db = databaseWithHistory();
+      const before = exportBackup(db, exportedAt);
+
+      const error = importError(db, makeFile(db));
+
+      expect(error.code).toBe('invalidBackup');
+      expect(error.message).toMatch(reason);
+      expect(exportBackup(db, exportedAt)).toStrictEqual(before);
+    });
+  });
+});
