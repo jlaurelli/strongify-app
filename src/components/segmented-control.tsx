@@ -10,15 +10,21 @@ export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
+  vertical = false,
 }: {
   label: string;
   options: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  /** Stacks the options, for labels too long to sit side by side on a phone. */
+  vertical?: boolean;
 }) {
   const colors = useTheme();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.group, { backgroundColor: colors.backgroundElement }]}>
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={[styles.group, vertical && styles.vertical, { backgroundColor: colors.backgroundElement }]}>
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -40,5 +46,6 @@ export function SegmentedControl<T extends string>({
 
 const styles = StyleSheet.create({
   group: { flexDirection: 'row', borderRadius: Spacing.two, padding: Spacing.half },
+  vertical: { flexDirection: 'column' },
   option: { flex: 1, alignItems: 'center', paddingVertical: Spacing.two, borderRadius: Spacing.two - Spacing.half },
 });

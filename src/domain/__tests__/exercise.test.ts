@@ -1,4 +1,4 @@
-import { isExerciseNameAvailable, type Exercise } from '../exercise';
+import { isExerciseNameAvailable, searchExercises, type Exercise } from '../exercise';
 
 const bench: Exercise = {
   id: 'bench-press-barbell',
@@ -23,5 +23,17 @@ describe('isExerciseNameAvailable', () => {
 
   it('rejects an empty name', () => {
     expect(isExerciseNameAvailable('   ', [])).toBe(false);
+  });
+});
+
+describe('searchExercises', () => {
+  const pullUp: Exercise = { ...bench, id: 'pull-up', name: 'Pull-up', kind: 'bodyweightReps' };
+
+  it('keeps Exercises whose name contains every typed word, ignoring case and order', () => {
+    expect(searchExercises([bench, pullUp], ' BARBELL bench ')).toEqual([bench]);
+  });
+
+  it('keeps everything for an empty search', () => {
+    expect(searchExercises([bench, pullUp], '  ')).toEqual([bench, pullUp]);
   });
 });

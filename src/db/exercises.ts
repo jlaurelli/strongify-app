@@ -14,9 +14,14 @@ export function listExercises(db: Database, { includeArchived = false } = {}): E
 }
 
 export function getExercise(db: Database, id: string): ExerciseRow {
-  const exercise = db.select().from(schema.exercises).where(eq(schema.exercises.id, id)).get();
+  const exercise = findExercise(db, id);
   if (!exercise) throw notFound('Exercise', id);
   return exercise;
+}
+
+/** The Exercise with this id, or null if there is none (e.g. a link to a deleted Exercise). */
+export function findExercise(db: Database, id: string): ExerciseRow | null {
+  return db.select().from(schema.exercises).where(eq(schema.exercises.id, id)).get() ?? null;
 }
 
 export function createExercise(

@@ -22,6 +22,15 @@ export type Exercise = {
   archived: boolean;
 };
 
+/** The Exercises whose name contains every word of the search, ignoring case and word order. */
+export function searchExercises<E extends { name: string }>(exercises: readonly E[], search: string): E[] {
+  const words = search.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  return exercises.filter((e) => {
+    const name = e.name.toLocaleLowerCase();
+    return words.every((word) => name.includes(word));
+  });
+}
+
 /** Active Exercise names are unique, ignoring case; Archived ones don't count. */
 export function isExerciseNameAvailable(
   name: string,
