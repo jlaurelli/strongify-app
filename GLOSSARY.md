@@ -60,6 +60,10 @@ _Avoid_: Default, suggestion
 A countdown started when a Set is completed, ending at a fixed moment in time.
 _Avoid_: Rest clock, break timer
 
+**Rest Time**:
+How long the Rest Timer counts down: the Exercise's own rest time if it has one, otherwise the lifter's default rest time (3:00 to start with).
+_Avoid_: Rest period, rest duration
+
 **Warm-up Set**:
 A Set flagged as preparation; it is excluded from Personal Records and progress figures.
 _Avoid_: Ramp set

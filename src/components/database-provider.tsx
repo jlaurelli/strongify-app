@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
-import type { Database } from './database';
+import type { Database } from '@/db/database';
 
 type DatabaseContextValue = { db: Database; version: number; changed: () => void };
 
@@ -26,6 +26,7 @@ function useDatabaseContext(): DatabaseContextValue {
 /** Reads through a data-access function; re-reads after any write made through `useWrite`. */
 export function useRead<T>(read: (db: Database) => T): T {
   // The database changes outside React's view, so the compiler must not cache the read on `db`.
+  // useContext subscribes to the provider, whose value changes on every write, so the read re-runs.
   'use no memo';
   return read(useDatabaseContext().db);
 }

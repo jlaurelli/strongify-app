@@ -1,0 +1,14 @@
+import type { RuleViolationCode } from '@/db/errors';
+
+/** What the lifter sees when a write is refused, keyed by the rule it would break. */
+export const RULE_VIOLATION_MESSAGES: Record<RuleViolationCode, string> = {
+  notFound: 'That item no longer exists.',
+  exerciseNameEmpty: 'Give the Exercise a name.',
+  exerciseNameTaken: 'Another Exercise already has that name.',
+  exerciseKindLocked: "This Exercise has logged Sets, so its kind can't change.",
+  activeWorkoutExists: 'A Workout is already in progress. Finish or discard it first.',
+  workoutNotActive: 'This Workout has already ended.',
+  invalidWorkoutTimes: 'A Workout must end after it starts.',
+  setIncomplete: 'Fill in this Set before completing it.',
+  nothingLogged: 'Complete at least one Set before finishing, or discard the Workout.',
+};

@@ -5,8 +5,9 @@ import { Screen } from '@/components/screen';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { useRead, useWrite } from '@/db/database-context';
+import { useRead } from '@/components/database-provider';
 import { getSettings, updateSettings } from '@/db/settings';
+import { useAction } from '@/hooks/use-action';
 
 const UNITS = [
   { value: 'kg', label: 'kg' },
@@ -21,7 +22,7 @@ const THEMES = [
 
 export default function SettingsScreen() {
   const settings = useRead(getSettings);
-  const write = useWrite();
+  const write = useAction();
 
   return (
     <Screen title="Settings" testID="settings-screen">

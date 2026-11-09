@@ -1,4 +1,5 @@
 import { fireEvent, screen } from 'expo-router/testing-library';
+import * as ReactNative from 'react-native';
 
 import { getSettings } from '@/db/settings';
 import { createSeededTestDatabase } from '@/db/testing/test-database';
@@ -39,5 +40,16 @@ describe('Settings', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Remove 15 seconds' }));
     expect(getSettings(db).defaultRestSeconds).toBe(165);
     expect(screen.getByText('2:45')).toBeOnTheScreen();
+  });
+
+  it('follows the phone when the theme is System', async () => {
+    jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('light');
+    const db = createSeededTestDatabase();
+    await renderApp(db, '/settings');
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'System' }));
+
+    expect(getSettings(db).theme).toBe('system');
+    expect(screen.getByTestId('settings-screen')).toHaveStyle({ backgroundColor: '#ffffff' });
   });
 });
