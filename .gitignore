@@ -45,3 +45,6 @@ example
 
 # EAS local signing credentials (keystore passwords)
 credentials.json
+
+# Agent worktrees (checkouts of this repo)
+.claude/worktrees/
