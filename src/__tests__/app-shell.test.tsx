@@ -1,6 +1,7 @@
 import { act, screen } from 'expo-router/testing-library';
 
 import { createSeededTestDatabase } from '@/db/testing/test-database';
+import { startWorkout } from '@/db/workouts';
 import { renderApp } from '@/testing/render-app';
 
 describe('App shell', () => {
@@ -12,19 +13,23 @@ describe('App shell', () => {
   });
 
   it.each([
-    '/',
-    '/workout',
-    '/workout/routines',
-    '/workout/routines/new',
-    '/workout/routines/push',
-    '/workout/routines/missing',
-    '/exercises',
-    '/exercises/new',
-    '/exercises/archived',
-    '/exercises/pull-up/edit',
-    '/settings',
-  ])('writes nothing when %s is opened by link', async (url) => {
+    ['/', false],
+    ['/workout', false],
+    ['/workout/routines', false],
+    ['/workout/routines/new', false],
+    ['/workout/routines/push', false],
+    ['/workout/routines/missing', false],
+    ['/exercises', false],
+    ['/exercises/new', false],
+    ['/exercises/archived', false],
+    ['/exercises/pull-up/edit', false],
+    ['/settings', false],
+    ['/active-workout', false],
+    ['/', true],
+    ['/active-workout', true],
+  ])('writes nothing when %s is opened by link (Workout in progress: %s)', async (url, inProgress) => {
     const db = createSeededTestDatabase();
+    if (inProgress) startWorkout(db, { routineId: 'push', now: new Date() });
     const changes = () => db.$client.prepare('select total_changes() as n').get();
     const before = changes();
 
