@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { Button } from '@/components/button';
+import { ActionButton } from '@/components/action-button';
 import { useRead } from '@/components/database-provider';
 import { EXERCISE_KIND_LABELS } from '@/components/exercise-kind-label';
 import { RestTimeStepper } from '@/components/rest-time-stepper';
@@ -77,7 +77,7 @@ export function ExerciseForm({
         )}
       </View>
 
-      <Button label="Save" onPress={() => onSave({ name, kind, restSeconds: ownRest ? restSeconds : null })} />
+      <ActionButton label="Save" onPress={() => onSave({ name, kind, restSeconds: ownRest ? restSeconds : null })} />
     </View>
   );
 }

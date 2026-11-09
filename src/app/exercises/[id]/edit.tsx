@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Alert } from 'react-native';
 
-import { Button } from '@/components/button';
+import { ActionButton } from '@/components/action-button';
 import { useRead } from '@/components/database-provider';
 import { ExerciseForm } from '@/components/exercise-form';
 import { Screen } from '@/components/screen';
@@ -51,7 +51,7 @@ export default function EditExerciseScreen() {
       {exercise.archived ? (
         <ThemedText themeColor="textSecondary">This Exercise is Archived. Restore it from Archived Exercises.</ThemedText>
       ) : (
-        <Button label="Remove Exercise" destructive onPress={remove} />
+        <ActionButton label="Remove Exercise" destructive onPress={remove} />
       )}
     </Screen>
   );

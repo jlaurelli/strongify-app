@@ -31,6 +31,12 @@ export function useRead<T>(read: (db: Database) => T): T {
   return read(useDatabaseContext().db);
 }
 
+/** Returns a function that reads at the moment it is called, for reads a tap needs (such as an export). */
+export function useReadOnTap(): <T>(read: (db: Database) => T) => T {
+  const { db } = useDatabaseContext();
+  return (read) => read(db);
+}
+
 /** Returns a function that runs a write and then refreshes every reader. RuleViolations propagate. */
 export function useWrite(): <T>(write: (db: Database) => T) => T {
   const { db, changed } = useDatabaseContext();

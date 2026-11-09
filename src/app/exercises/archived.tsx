@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/button';
+import { ActionButton } from '@/components/action-button';
 import { useRead } from '@/components/database-provider';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -20,7 +20,7 @@ export default function ArchivedExercisesScreen() {
       {archived.map((exercise) => (
         <View key={exercise.id} style={styles.row}>
           <ThemedText style={styles.name}>{exercise.name}</ThemedText>
-          <Button
+          <ActionButton
             label="Restore"
             accessibilityLabel={`Restore ${exercise.name}`}
             onPress={() => write((db) => unarchiveExercise(db, exercise.id))}

@@ -13,3 +13,49 @@ jest.mock('expo-notifications', () => ({
   cancelScheduledNotificationAsync: jest.fn(async () => undefined),
   getAllScheduledNotificationsAsync: jest.fn(async () => []),
 }));
+
+// expo-file-system's File is a native class; this in-memory stand-in lets tests read what the app wrote.
+jest.mock('expo-file-system', () => {
+  const contents = new Map<string, string>();
+  const uriOf = (parts: (string | { uri: string })[]) =>
+    parts.map((part) => (typeof part === 'string' ? part : part.uri).replace(/\/+$/, '')).join('/');
+  class File {
+    readonly uri: string;
+    constructor(...parts: (string | { uri: string })[]) {
+      this.uri = uriOf(parts);
+    }
+    get exists() {
+      return contents.has(this.uri);
+    }
+    create() {
+      contents.set(this.uri, '');
+    }
+    async write(text: string) {
+      contents.set(this.uri, text);
+    }
+    writeSync(text: string) {
+      contents.set(this.uri, text);
+    }
+    async text() {
+      return this.textSync();
+    }
+    textSync() {
+      const text = contents.get(this.uri);
+      if (text === undefined) throw new Error(`No such file: ${this.uri}`);
+      return text;
+    }
+    delete() {
+      contents.delete(this.uri);
+    }
+  }
+  return {
+    File,
+    Paths: { cache: { uri: 'file:///cache/' }, document: { uri: 'file:///document/' } },
+  };
+});
+
+// expo-sharing opens the system share sheet; tests check what the app asked it to share.
+jest.mock('expo-sharing', () => ({
+  isAvailableAsync: jest.fn(async () => true),
+  shareAsync: jest.fn(async () => undefined),
+}));
