@@ -11,4 +11,5 @@ export const RULE_VIOLATION_MESSAGES: Record<RuleViolationCode, string> = {
   invalidWorkoutTimes: 'A Workout must end after it starts.',
   setIncomplete: 'Fill in this Set before completing it.',
   nothingLogged: 'Complete at least one Set before finishing, or discard the Workout.',
+  invalidBackup: "This file isn't a Strongify backup, or it was changed and is no longer valid. Nothing was changed.",
 };
