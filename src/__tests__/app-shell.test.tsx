@@ -18,6 +18,7 @@ describe('App shell', () => {
     ['/exercises', false],
     ['/exercises/new', false],
     ['/exercises/archived', false],
+    ['/exercises/pull-up', false],
     ['/exercises/pull-up/edit', false],
     ['/settings', false],
     ['/active-workout', false],

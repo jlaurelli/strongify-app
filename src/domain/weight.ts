@@ -24,3 +24,13 @@ export function displayValue(weight: Weight, displayUnit: WeightUnit): number {
   if (displayUnit === 'kg') return Math.round(toKg(weight) * 2) / 2;
   return Math.round(toKg(weight) / KG_PER_LB);
 }
+
+/**
+ * The number to show for a calculated mass in kg, such as an Estimated 1RM, in
+ * the Display Unit. Nobody entered it, so it is always rounded: to the nearest
+ * 0.5 kg or 1 lb.
+ */
+export function displayCalculatedKg(kg: number, displayUnit: WeightUnit): number {
+  if (displayUnit === 'kg') return Math.round(kg * 2) / 2;
+  return Math.round(kg / KG_PER_LB);
+}
