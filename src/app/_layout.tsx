@@ -2,11 +2,13 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
-import { AppRoot } from '@/components/app-root';
+import { AppRoot, ROOT_STACK_SETTINGS } from '@/components/app-root';
 import { Colors } from '@/constants/theme';
 import { useDatabaseReady } from '@/db/use-database-ready';
 
 SplashScreen.preventAutoHideAsync();
+
+export const unstable_settings = ROOT_STACK_SETTINGS;
 
 export default function RootLayout() {
   const database = useDatabaseReady();
