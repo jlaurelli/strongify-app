@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { useRead } from '@/components/database-provider';
-import { personalRecordLabel } from '@/components/personal-record-label';
+import { PersonalRecordsList } from '@/components/personal-records-list';
 import { SaveAsRoutine } from '@/components/save-as-routine';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -47,9 +47,7 @@ export default function WorkoutSummaryScreen() {
               <ThemedText type="smallBold" accessibilityRole="header">
                 {exercise.name}
               </ThemedText>
-              {exerciseRecords.map((record) => (
-                <ThemedText key={record.type}>{personalRecordLabel(record, displayUnit)}</ThemedText>
-              ))}
+              <PersonalRecordsList records={exerciseRecords} displayUnit={displayUnit} />
             </View>
           ))}
         </View>
