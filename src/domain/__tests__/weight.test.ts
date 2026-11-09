@@ -1,4 +1,15 @@
-import { compareMass, displayValue, toKg } from '../weight';
+import { compareMass, displayCalculatedKg, displayValue, toKg } from '../weight';
+
+describe('displayCalculatedKg', () => {
+  it('rounds a calculated mass, such as an Estimated 1RM, to the nearest 0.5 kg', () => {
+    expect(displayCalculatedKg(116.6667, 'kg')).toBe(116.5);
+    expect(displayCalculatedKg(112.27, 'kg')).toBe(112.5);
+  });
+
+  it('converts a calculated mass to the nearest 1 lb', () => {
+    expect(displayCalculatedKg(116.6667, 'lb')).toBe(257);
+  });
+});
 
 describe('displayValue', () => {
   it('shows a weight already in the Display Unit exactly as entered', () => {
