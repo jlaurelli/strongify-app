@@ -145,6 +145,8 @@ describe('Finishing and discarding', () => {
     const finished = getWorkout(db, id);
     expect(finished.finishedAt).not.toBeNull();
     expect(finished.exercises.map((e) => [e.exercise.name, e.sets.length])).toEqual([['Bench Press (Barbell)', 1]]);
+    expect(screen).toHavePathname(`/workout-summary/${id}`);
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
     expect(screen).toHavePathname('/workout');
     expect(screen.queryByRole('button', { name: /^Active Workout/ })).toBeNull();
   });

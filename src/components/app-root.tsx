@@ -30,6 +30,7 @@ function ThemedApp() {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="active-workout" options={{ presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="workout-summary/[id]" options={{ presentation: 'fullScreenModal' }} />
         </Stack>
       </ThemeProvider>
     </ColorSchemeContext>
