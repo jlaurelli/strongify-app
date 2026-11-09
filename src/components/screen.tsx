@@ -2,11 +2,12 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ActiveWorkoutBar } from '@/components/active-workout/active-workout-bar';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/** A tab screen: themed background, safe-area padding and a title. */
+/** A tab screen: themed background, safe-area padding, a title, and the Active Workout bar at its foot. */
 export function Screen({ title, testID, children }: { title: string; testID?: string; children?: ReactNode }) {
   const colors = useTheme();
   return (
@@ -17,6 +18,7 @@ export function Screen({ title, testID, children }: { title: string; testID?: st
         </ThemedText>
         {children}
       </ScrollView>
+      <ActiveWorkoutBar />
     </SafeAreaView>
   );
 }

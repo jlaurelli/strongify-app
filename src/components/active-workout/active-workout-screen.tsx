@@ -1,0 +1,232 @@
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import { addSet, completeSet, uncompleteSet } from '@/db/workouts';
+import { formatDuration } from '@/domain/duration';
+import { useAction } from '@/hooks/use-action';
+import type { ActiveWorkoutExercise, ActiveWorkoutView } from '@/hooks/use-active-workout';
+import { useCollapseActiveWorkout, useEndWorkout } from '@/hooks/use-end-workout';
+import { secondsBetween, useNow } from '@/hooks/use-now';
+import { useTheme } from '@/hooks/use-theme';
+
+import { SetCard } from './set-card';
+import { SetDots } from './set-dots';
+import { SetPager, type PageStep } from './set-pager';
+
+/**
+ * The Focus layout: one Set at a time. A header with the Workout's name, clock and Finish; a chip
+ * per Exercise; the current Set filling the screen; set dots; and one large button.
+ *
+ * Which Exercise and Set are shown is screen state, keyed by id so it survives Sets and
+ * Exercises being added, removed or reordered. A null Set follows the next one still to do.
+ */
+export function ActiveWorkoutScreen({ workout }: { workout: ActiveWorkoutView }) {
+  const colors = useTheme();
+  const act = useAction();
+  const collapse = useCollapseActiveWorkout();
+  const { finish, discard } = useEndWorkout(workout);
+  const now = useNow();
+
+  const [exerciseId, setExerciseId] = useState<string | null>(null);
+  const [selectedSetId, setSelectedSetId] = useState<string | null>(null);
+
+  const exerciseIndex = Math.max(0, workout.exercises.findIndex((e) => e.id === exerciseId));
+  const entry: ActiveWorkoutExercise | undefined = workout.exercises[exerciseIndex];
+
+  const chooseExercise = (id: string) => {
+    setExerciseId(id);
+    setSelectedSetId(null);
+  };
+
+  return (
+    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+      <View style={styles.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Collapse" hitSlop={8} onPress={collapse}>
+          <ThemedText type="smallBold">⌄</ThemedText>
+        </Pressable>
+        <View style={styles.headerTitle}>
+          <ThemedText type="smallBold" numberOfLines={1}>
+            {workout.name}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.clock}>
+            {formatDuration(secondsBetween(workout.startedAt, now))}
+          </ThemedText>
+        </View>
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={discard}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Discard
+          </ThemedText>
+        </Pressable>
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => finish()}>
+          <ThemedText type="smallBold" style={{ color: colors.success }}>
+            Finish
+          </ThemedText>
+        </Pressable>
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipBar} contentContainerStyle={styles.chips}>
+        {workout.exercises.map((e, i) => {
+          const done = e.sets.filter((s) => s.completedAt !== null).length;
+          const current = i === exerciseIndex;
+          return (
+            <Pressable
+              key={e.id}
+              accessibilityRole="tab"
+              accessibilityLabel={`${e.exercise.name}, ${done} of ${e.sets.length} Sets done`}
+              accessibilityState={{ selected: current }}
+              onPress={() => chooseExercise(e.id)}
+              style={[styles.chip, { backgroundColor: current ? colors.accent : colors.backgroundElement }]}>
+              <ThemedText type="smallBold" numberOfLines={1} style={[styles.chipName, current && { color: colors.onAccent }]}>
+                {e.exercise.name}
+              </ThemedText>
+              <ThemedText type="small" style={current && { color: colors.onAccent }}>
+                {done}/{e.sets.length}
+              </ThemedText>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {entry ? (
+        <ExerciseFocus
+          key={entry.id}
+          entry={entry}
+          displayUnit={workout.displayUnit}
+          selectedSetId={selectedSetId}
+          onSelectSet={setSelectedSetId}
+          onComplete={(setId) => {
+            act((db) => completeSet(db, setId, new Date()));
+            setSelectedSetId(null);
+          }}
+          onUncomplete={(setId) => act((db) => uncompleteSet(db, setId))}
+          onAddSet={() => {
+            const id = act((db) => addSet(db, entry.id));
+            if (id) setSelectedSetId(id);
+          }}
+          onNextExercise={
+            exerciseIndex < workout.exercises.length - 1
+              ? () => chooseExercise(workout.exercises[exerciseIndex + 1].id)
+              : undefined
+          }
+        />
+      ) : (
+        <View style={styles.body}>
+          <ThemedText themeColor="textSecondary">This Workout has no Exercises yet.</ThemedText>
+        </View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+/** The current Exercise: its name, the Set being viewed, the set dots and the main button. */
+function ExerciseFocus({
+  entry,
+  displayUnit,
+  selectedSetId,
+  onSelectSet,
+  onComplete,
+  onUncomplete,
+  onAddSet,
+  onNextExercise,
+}: {
+  entry: ActiveWorkoutExercise;
+  displayUnit: ActiveWorkoutView['displayUnit'];
+  selectedSetId: string | null;
+  onSelectSet: (setId: string | null) => void;
+  onComplete: (setId: string) => void;
+  onUncomplete: (setId: string) => void;
+  onAddSet: () => void;
+  onNextExercise?: () => void;
+}) {
+  const colors = useTheme();
+  const { sets } = entry;
+  const nextToDo = sets.findIndex((s) => s.completedAt === null);
+  const selected = sets.findIndex((s) => s.id === selectedSetId);
+  // The Set shown: the one picked, else the next still to do; null shows "All Sets done".
+  const index = selected !== -1 ? selected : nextToDo !== -1 ? nextToDo : null;
+  const set = index === null ? null : sets[index];
+
+  // Pages are the Sets, plus "All Sets done" after the last once every Set is done.
+  const lastPage = nextToDo === -1 ? sets.length : sets.length - 1;
+  const page = index ?? sets.length;
+  const canGo = (step: PageStep) => page + step >= 0 && page + step <= lastPage;
+  const go = (step: PageStep) => onSelectSet(sets[page + step]?.id ?? null);
+
+  return (
+    <View style={styles.body}>
+      <ThemedText type="subtitle" accessibilityRole="header" style={styles.exerciseName}>
+        {entry.exercise.name}
+      </ThemedText>
+
+      <SetPager canGo={canGo} onGo={go}>
+        {set ? (
+          <SetCard key={set.id} entry={entry} set={set} displayUnit={displayUnit} />
+        ) : (
+          <ThemedText type="smallBold" style={{ color: colors.success }}>
+            All Sets done
+          </ThemedText>
+        )}
+      </SetPager>
+
+      <View style={styles.spacer} />
+
+      <SetDots sets={sets} currentSetId={set?.id ?? null} onSelect={onSelectSet} onAdd={onAddSet} />
+
+      {!set ? (
+        onNextExercise && (
+          <Pressable accessibilityRole="button" style={[styles.main, { backgroundColor: colors.accent }]} onPress={onNextExercise}>
+            <ThemedText style={[styles.mainText, { color: colors.onAccent }]}>Next Exercise →</ThemedText>
+          </Pressable>
+        )
+      ) : set.completedAt !== null ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Undo ✓"
+          style={[styles.main, { backgroundColor: colors.backgroundSelected }]}
+          onPress={() => onUncomplete(set.id)}>
+          <ThemedText style={styles.mainText}>Undo ✓</ThemedText>
+        </Pressable>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Complete Set"
+          style={[styles.main, { backgroundColor: colors.success }]}
+          onPress={() => onComplete(set.id)}>
+          <ThemedText style={[styles.mainText, { color: colors.onSuccess }]}>✓ Complete Set</ThemedText>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+  },
+  headerTitle: { flex: 1 },
+  clock: { fontVariant: ['tabular-nums'] },
+  chipBar: { flexGrow: 0 },
+  chips: { paddingHorizontal: Spacing.three, gap: Spacing.two, paddingBottom: Spacing.two },
+  chip: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+    maxWidth: 200,
+    borderRadius: 18,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+  },
+  chipName: { flexShrink: 1 },
+  body: { flex: 1, alignItems: 'center', padding: Spacing.three, gap: Spacing.two },
+  exerciseName: { textAlign: 'center' },
+  spacer: { flex: 1 },
+  main: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 18, borderRadius: 14 },
+  mainText: { fontSize: 18, lineHeight: 24, fontWeight: 800 },
+});
