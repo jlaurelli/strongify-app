@@ -74,7 +74,7 @@ export default function ExerciseDetailScreen() {
             </ThemedText>
             {workout.sets.map((set, i) => (
               <View key={i} style={styles.set}>
-                <ThemedText type="small" themeColor="textSecondary" style={styles.setLabel}>
+                <ThemedText type="small" themeColor={set.isWarmUp ? 'warmUp' : 'textSecondary'} style={styles.setLabel}>
                   {set.isWarmUp ? 'W' : String(workingSetNumber(workout.sets, i))}
                 </ThemedText>
                 <ThemedText>{setText(exercise.kind, set, displayUnit)}</ThemedText>
