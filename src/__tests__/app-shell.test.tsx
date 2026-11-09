@@ -15,6 +15,10 @@ describe('App shell', () => {
   it.each([
     ['/', false],
     ['/workout', false],
+    ['/workout/routines', false],
+    ['/workout/routines/new', false],
+    ['/workout/routines/push', false],
+    ['/workout/routines/missing', false],
     ['/exercises', false],
     ['/exercises/new', false],
     ['/exercises/archived', false],

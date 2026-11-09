@@ -3,6 +3,7 @@ export type RuleViolationCode =
   | 'exerciseNameEmpty'
   | 'exerciseNameTaken'
   | 'exerciseKindLocked'
+  | 'routineNameEmpty'
   | 'activeWorkoutExists'
   | 'workoutNotActive'
   | 'invalidWorkoutTimes'

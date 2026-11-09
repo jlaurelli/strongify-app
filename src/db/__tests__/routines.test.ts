@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import {
   createRoutine,
   createRoutineFromWorkout,
+  findRoutine,
   getRoutine,
   listRoutines,
   removeRoutine,
@@ -29,6 +30,25 @@ describe('routines', () => {
     expect(getRoutine(db, id).exercises[0].targetSets).toEqual([target(40, 10), target(null, 12)]);
   });
 
+  it('refuses an empty name when creating or saving a Routine', () => {
+    const db = createSeededTestDatabase();
+    const before = listRoutines(db);
+    expect(() => createRoutine(db, { name: '  ', exercises: [] })).toThrow(
+      expect.objectContaining({ code: 'routineNameEmpty' }),
+    );
+    expect(() => saveRoutine(db, 'push', { name: '', exercises: [] })).toThrow(
+      expect.objectContaining({ code: 'routineNameEmpty' }),
+    );
+    expect(listRoutines(db)).toEqual(before);
+    expect(getRoutine(db, 'push').exercises).toHaveLength(5);
+  });
+
+  it('finds a Routine by id, or null when there is none', () => {
+    const db = createSeededTestDatabase();
+    expect(findRoutine(db, 'push')).toEqual(getRoutine(db, 'push'));
+    expect(findRoutine(db, 'nope')).toBeNull();
+  });
+
   it('marks a saved built-in as Customised, so the catalog sync leaves it alone', () => {
     const db = createSeededTestDatabase();
     saveRoutine(db, 'push', { name: 'My Push', exercises: [{ exerciseId: 'dip', targetSets: [target(null, 10)] }] });
@@ -38,15 +58,29 @@ describe('routines', () => {
     expect(push.exercises.map((e) => e.exercise.id)).toEqual(['dip']);
   });
 
-  it('Archives built-ins and deletes custom Routines, keeping Workouts started from them', () => {
+  it('Archives built-ins, so the catalog sync never brings them back', () => {
     const db = createSeededTestDatabase();
     expect(removeRoutine(db, 'legs')).toBe('archived');
     expect(listRoutines(db).map((r) => r.id)).not.toContain('legs');
+    syncBuiltIns(db);
+    expect(listRoutines(db).map((r) => r.id)).not.toContain('legs');
+  });
 
+  it('deletes a custom Routine no Workout came from', () => {
+    const db = createSeededTestDatabase();
+    const id = createRoutine(db, { name: 'Temp', exercises: [{ exerciseId: 'dip', targetSets: [target(null, 10)] }] });
+    expect(removeRoutine(db, id)).toBe('deleted');
+    expect(() => getRoutine(db, id)).toThrow(expect.objectContaining({ code: 'notFound' }));
+  });
+
+  it('Archives a custom Routine a Workout came from, keeping the Workout linked to it', () => {
+    const db = createSeededTestDatabase();
     const id = createRoutine(db, { name: 'Temp', exercises: [] });
     const workoutId = startWorkout(db, { routineId: id, now: new Date() });
-    expect(removeRoutine(db, id)).toBe('deleted');
-    expect(getWorkout(db, workoutId).routineId).toBeNull();
+    expect(removeRoutine(db, id)).toBe('archived');
+    expect(listRoutines(db).map((r) => r.id)).not.toContain(id);
+    expect(getRoutine(db, id).archived).toBe(true);
+    expect(getWorkout(db, workoutId).routineId).toBe(id);
   });
 
   it('never changes a Workout when its Routine is edited', () => {
