@@ -17,7 +17,7 @@ import { RuleViolation } from './errors';
 import { newId } from './ids';
 import * as schema from './schema';
 import { syncBuiltIns } from './seed';
-import { columnsOf } from './set-values';
+import { columnsOf, fitsKind } from './set-values';
 
 /**
  * Replaces all of the lifter's data with the Backup in `text` (the file's contents).
@@ -41,7 +41,8 @@ export function importBackup(db: Database, text: string): void {
  * Parses and checks a Backup file's text against the strict schema of the current version:
  * every required field present with the right type, no unknown fields, enums from their lists,
  * unique ids, every reference pointing at a record in the same Backup, and the rules the app
- * enforces on its own data (unique active Exercise names, one Active Workout, valid times).
+ * enforces on its own data (non-empty names, unique active Exercise names, one Active Workout,
+ * valid times, no Rest Timer on a finished Workout, completed Sets that fit their Exercise Kind).
  * Throws a RuleViolation ('invalidBackup') whose message says where the file is wrong.
  */
 export function readBackup(text: string): Backup {
@@ -218,7 +219,7 @@ function readWorkout(value: unknown, path: string): BackupWorkout {
   const w = record(value, path, ['id', 'name', 'routineId', 'startedAt', 'finishedAt', 'notes', 'restEndsAt', 'exercises']);
   const workout: BackupWorkout = {
     id: name(w.id, field(path, 'id')),
-    name: string(w.name, field(path, 'name')),
+    name: name(w.name, field(path, 'name')),
     routineId: nullable(w.routineId, field(path, 'routineId'), string),
     startedAt: timestamp(w.startedAt, field(path, 'startedAt')),
     finishedAt: nullable(w.finishedAt, field(path, 'finishedAt'), timestamp),
@@ -236,6 +237,9 @@ function readWorkout(value: unknown, path: string): BackupWorkout {
   // Timestamps are validated as canonical UTC ISO strings, so they compare correctly as text.
   if (workout.finishedAt !== null && workout.finishedAt < workout.startedAt) {
     throw invalid(`${field(path, 'finishedAt')} is before the Workout's start`);
+  }
+  if (workout.finishedAt !== null && workout.restEndsAt !== null) {
+    throw invalid(`${field(path, 'restEndsAt')} must be null on a finished Workout, which has no Rest Timer`);
   }
   return workout;
 }
@@ -267,11 +271,20 @@ function checkRelations(backup: Backup): void {
   backup.routines.forEach((r, i) =>
     r.exercises.forEach((e, j) => checkExercise(e.exerciseId, `routines[${i}].exercises[${j}].exerciseId`)),
   );
+  const kinds = new Map(backup.exercises.map((e) => [e.id, e.kind]));
   backup.workouts.forEach((w, i) => {
     if (w.routineId !== null && !routineIds.has(w.routineId)) {
       throw invalid(`workouts[${i}].routineId "${w.routineId}" is not a Routine in this backup`);
     }
-    w.exercises.forEach((e, j) => checkExercise(e.exerciseId, `workouts[${i}].exercises[${j}].exerciseId`));
+    w.exercises.forEach((e, j) => {
+      checkExercise(e.exerciseId, `workouts[${i}].exercises[${j}].exerciseId`);
+      const kind = kinds.get(e.exerciseId)!;
+      e.sets.forEach((set, k) => {
+        if (set.completedAt !== null && !fitsKind(kind, set)) {
+          throw invalid(`workouts[${i}].exercises[${j}].sets[${k}] is completed but its values don't fit its Exercise Kind`);
+        }
+      });
+    });
   });
 
   if (backup.workouts.filter((w) => w.finishedAt === null).length > 1) {

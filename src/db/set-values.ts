@@ -63,6 +63,22 @@ export function valuesFromPerformance<K extends ExerciseKind>(kind: K, performan
   };
 }
 
+/**
+ * Whether a completed Set's values are exactly what its Exercise Kind records: every field the
+ * Kind needs, and none it doesn't (no load on a duration Set, for example).
+ */
+export function fitsKind(kind: ExerciseKind, values: SetValues): boolean {
+  const performance = partialPerformance(kind, values);
+  if (!isComplete(kind, performance)) return false;
+  const recorded = valuesFromPerformance(kind, performance);
+  return (
+    recorded.reps === values.reps &&
+    recorded.durationSeconds === values.durationSeconds &&
+    recorded.load?.value === values.load?.value &&
+    recorded.load?.unit === values.load?.unit
+  );
+}
+
 /** The Set as logged, or null if it isn't completed or is missing a field its Exercise Kind needs. */
 export function loggedSetOf<K extends ExerciseKind>(
   kind: K,

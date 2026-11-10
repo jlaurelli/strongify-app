@@ -147,6 +147,37 @@ describe('JSON import', () => {
         /exercises\[1\]\.name/,
       ],
       ['an empty Exercise name', (db) => editedBackup(db, (b) => (b.exercises[0].name = '  ')), /exercises\[0\]\.name/],
+      ['an empty Workout name', (db) => editedBackup(db, (b) => (b.workouts[0].name = ' ')), /workouts\[0\]\.name/],
+      ['an empty Routine name', (db) => editedBackup(db, (b) => (b.routines[0].name = '')), /routines\[0\]\.name/],
+      [
+        'a Rest Timer on a finished Workout',
+        (db) => editedBackup(db, (b) => (b.workouts[0].restEndsAt = '2026-11-02T09:03:00.000Z')),
+        /workouts\[0\]\.restEndsAt/,
+      ],
+      [
+        'a completed weight × reps Set without reps',
+        (db) => editedBackup(db, (b) => (b.workouts[0].exercises[0].sets[0].reps = null)),
+        /workouts\[0\]\.exercises\[0\]\.sets\[0\]/,
+      ],
+      [
+        'a completed bodyweight × reps Set with a load',
+        (db) => editedBackup(db, (b) => (b.workouts[0].exercises[0].exerciseId = 'dip')),
+        /workouts\[0\]\.exercises\[0\]\.sets\[0\]/,
+      ],
+      [
+        'a completed duration Set with a load and no duration',
+        (db) => editedBackup(db, (b) => (b.workouts[0].exercises[0].exerciseId = 'plank')),
+        /workouts\[0\]\.exercises\[0\]\.sets\[0\]/,
+      ],
+      [
+        'a completed weighted bodyweight Set without its Added Load',
+        (db) =>
+          editedBackup(db, (b) => {
+            b.workouts[0].exercises[0].exerciseId = 'dip-weighted';
+            b.workouts[0].exercises[0].sets[0].load = null;
+          }),
+        /workouts\[0\]\.exercises\[0\]\.sets\[0\]/,
+      ],
       ['two Active Workouts', (db) => editedBackup(db, (b) => (b.workouts[0].finishedAt = null)), /Active Workout/],
       [
         'a Workout that finishes before it starts',
