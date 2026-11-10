@@ -1,5 +1,4 @@
 import type { SetValues } from '@/db/set-values';
-import { formatDuration } from '@/domain/duration';
 import type { ExerciseKind } from '@/domain/exercise';
 import { displayValue, type Weight, type WeightUnit } from '@/domain/weight';
 
@@ -7,7 +6,7 @@ export type SetField = 'load' | 'reps' | 'durationSeconds';
 
 export type FieldSpec = { field: SetField; label: string; integer: boolean };
 
-/** The inputs a Set shows for each Exercise Kind. */
+/** The values a Set or Target Set records for each Exercise Kind, as inputs. */
 export const FIELDS_BY_KIND: Record<ExerciseKind, readonly FieldSpec[]> = {
   weightReps: [
     { field: 'load', label: 'Weight', integer: false },
@@ -59,24 +58,9 @@ export function shownValue(values: SetValues, field: SetField, displayUnit: Weig
   return values[field];
 }
 
+/** The unit shown beside a field's number. */
 export function unitLabel(field: SetField, displayUnit: WeightUnit): string {
   if (field === 'load') return displayUnit;
   if (field === 'reps') return 'reps';
   return 'seconds';
-}
-
-/** A Set in one line, e.g. "100 kg × 5", "+20 kg × 8", "12 reps" or "0:45". */
-export function describeSet(kind: ExerciseKind, values: SetValues, displayUnit: WeightUnit): string {
-  const reps = values.reps ?? '—';
-  const load = values.load ? `${displayValue(values.load, displayUnit)} ${displayUnit}` : `— ${displayUnit}`;
-  switch (kind) {
-    case 'weightReps':
-      return `${load} × ${reps}`;
-    case 'weightedBodyweight':
-      return `+${load} × ${reps}`;
-    case 'bodyweightReps':
-      return `${reps} reps`;
-    case 'duration':
-      return values.durationSeconds === null ? '—' : formatDuration(values.durationSeconds);
-  }
 }

@@ -11,6 +11,7 @@ import { setText } from '@/components/set-text';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { findExercise } from '@/db/exercises';
+import { valuesFromPerformance } from '@/db/set-values';
 import { getSettings } from '@/db/settings';
 import { exerciseHistory } from '@/db/workouts';
 import { personalRecords } from '@/domain/personal-records';
@@ -79,7 +80,7 @@ export default function ExerciseDetailScreen() {
                 <ThemedText type="small" themeColor={set.isWarmUp ? 'warmUp' : 'textSecondary'} style={styles.setLabel}>
                   {set.isWarmUp ? 'W' : String(setNumbers(sets)[i])}
                 </ThemedText>
-                <ThemedText>{setText(exercise.kind, set, displayUnit)}</ThemedText>
+                <ThemedText>{setText(exercise.kind, valuesFromPerformance(exercise.kind, set), displayUnit)}</ThemedText>
               </View>
             ))}
           </View>

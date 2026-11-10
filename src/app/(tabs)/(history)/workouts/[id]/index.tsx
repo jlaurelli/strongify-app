@@ -11,7 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { workoutDateText, workoutTimeText } from '@/components/workout-date-text';
 import { Spacing } from '@/constants/theme';
 import type { Database } from '@/db/database';
-import { loggedSetOf } from '@/db/set-values';
+import { loggedSetOf, valuesFromPerformance } from '@/db/set-values';
 import { getSettings } from '@/db/settings';
 import { deleteWorkout, findWorkout, workoutRecords } from '@/db/workouts';
 import { formatWorkoutDuration } from '@/domain/duration';
@@ -80,7 +80,7 @@ export default function WorkoutDetailScreen() {
                 <ThemedText type="small" themeColor={set.isWarmUp ? 'warmUp' : 'textSecondary'} style={styles.setLabel}>
                   {set.isWarmUp ? 'W' : String(numbers[s])}
                 </ThemedText>
-                <ThemedText>{setText(entry.exercise.kind, set, displayUnit)}</ThemedText>
+                <ThemedText>{setText(entry.exercise.kind, valuesFromPerformance(entry.exercise.kind, set), displayUnit)}</ThemedText>
               </View>
             ))}
           </View>

@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { PERSONAL_RECORD_LABELS } from '@/components/personal-record-labels';
 import { repsText, weightText } from '@/components/set-text';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -67,23 +68,23 @@ function loadKg(record: PersonalRecord): number {
 function describe(record: PersonalRecord, unit: WeightUnit): { label: string; value: string; detail?: string } {
   switch (record.type) {
     case 'heaviestWeight':
-      return { label: 'Heaviest weight', value: `${weightText(record.weight, unit)} × ${record.reps}` };
+      return { label: PERSONAL_RECORD_LABELS.heaviestWeight, value: `${weightText(record.weight, unit)} × ${record.reps}` };
     case 'bestEstimated1RM':
       return {
-        label: 'Best Estimated 1RM',
+        label: PERSONAL_RECORD_LABELS.bestEstimated1RM,
         value: `${displayCalculatedKg(record.estimatedKg, unit)} ${unit}`,
         detail: `${weightText(record.weight, unit)} × ${record.reps}`,
       };
     case 'mostRepsAtWeight':
       return { label: `Most reps at ${weightText(record.weight, unit)}`, value: repsText(record.reps) };
     case 'mostReps':
-      return { label: 'Most reps', value: repsText(record.reps) };
+      return { label: PERSONAL_RECORD_LABELS.mostReps, value: repsText(record.reps) };
     case 'heaviestAddedLoad':
-      return { label: 'Heaviest Added Load', value: `+${weightText(record.addedLoad, unit)} × ${record.reps}` };
+      return { label: PERSONAL_RECORD_LABELS.heaviestAddedLoad, value: `+${weightText(record.addedLoad, unit)} × ${record.reps}` };
     case 'mostRepsAtAddedLoad':
       return { label: `Most reps at +${weightText(record.addedLoad, unit)}`, value: repsText(record.reps) };
     case 'longestHold':
-      return { label: 'Longest hold', value: formatDuration(record.durationSeconds) };
+      return { label: PERSONAL_RECORD_LABELS.longestHold, value: formatDuration(record.durationSeconds) };
     default:
       throw new Error(`Unknown Personal Record: ${record satisfies never}`);
   }

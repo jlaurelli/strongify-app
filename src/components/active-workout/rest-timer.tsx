@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { setName, setText } from '@/components/set-text';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { formatDuration } from '@/domain/duration';
@@ -7,7 +8,6 @@ import type { ActiveSet, ActiveWorkoutExercise, ActiveWorkoutView } from '@/hook
 import { secondsBetween } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 
-import { describeSet } from './set-fields';
 
 /** Accessibility props for the parts of the Active Workout the running Rest Timer covers. */
 export type CoveredByRestTimer = {
@@ -68,9 +68,9 @@ export function RestTimer({
       </View>
       {upNext && (
         <ThemedText themeColor="textSecondary" style={styles.upNext}>
-          Up next: {upNext.entry.exercise.name}, Set {upNext.index + 1}
+          Up next: {upNext.entry.exercise.name}, {setName(upNext.entry.sets, upNext.index)}
           {'\n'}
-          {describeSet(upNext.entry.exercise.kind, upNext.set.placeholder, workout.displayUnit)}
+          {setText(upNext.entry.exercise.kind, upNext.set.placeholder, workout.displayUnit)}
         </ThemedText>
       )}
       <Pressable accessibilityRole="button" style={[styles.skip, { backgroundColor: colors.success }]} onPress={onSkip}>

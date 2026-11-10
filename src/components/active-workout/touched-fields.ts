@@ -1,4 +1,4 @@
-import type { SetField } from './set-fields';
+import type { SetField } from '@/components/set-fields';
 
 /**
  * Set fields the lifter has typed into or stepped since the app started. The database can't tell

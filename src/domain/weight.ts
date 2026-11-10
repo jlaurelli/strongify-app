@@ -21,8 +21,7 @@ export function compareMass(a: Weight, b: Weight): number {
  */
 export function displayValue(weight: Weight, displayUnit: WeightUnit): number {
   if (weight.unit === displayUnit) return weight.value;
-  if (displayUnit === 'kg') return Math.round(toKg(weight) * 2) / 2;
-  return Math.round(toKg(weight) / KG_PER_LB);
+  return displayCalculatedKg(toKg(weight), displayUnit);
 }
 
 /**

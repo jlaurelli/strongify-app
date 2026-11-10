@@ -48,7 +48,7 @@ describe('Routines', () => {
     await fireEvent.changeText(editor().getByLabelText('Weight, Set 2 of Bench Press (Barbell)'), '');
 
     await addExercise('plank', 'Plank');
-    await fireEvent.changeText(editor().getByLabelText('Seconds, Set 1 of Plank'), '45');
+    await fireEvent.changeText(editor().getByLabelText('Duration, Set 1 of Plank'), '45');
 
     await fireEvent.press(editor().getByRole('button', { name: 'Save Routine' }));
 

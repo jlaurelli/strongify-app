@@ -1,16 +1,17 @@
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { FIELDS_BY_KIND, shownValue, steppedValue, unitLabel, type SetField } from '@/components/set-fields';
+import { setName, setText } from '@/components/set-text';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { removeSet, updateSet } from '@/db/workouts';
-import { countSetsExcludingWarmUps, setNumbers } from '@/domain/set-number';
+import { countSetsExcludingWarmUps } from '@/domain/set-number';
 import type { Weight, WeightUnit } from '@/domain/weight';
 import { useAction } from '@/hooks/use-action';
 import type { ActiveSet, ActiveWorkoutExercise } from '@/hooks/use-active-workout';
 import { useTheme } from '@/hooks/use-theme';
 
 import { SetFieldInput } from './set-field-input';
-import { describeSet, FIELDS_BY_KIND, shownValue, steppedValue, unitLabel, type SetField } from './set-fields';
 import { isTouched, markTouched } from './touched-fields';
 
 /** One Set of the current Exercise: its label, Previous, an input per field, and Set-level actions. */
@@ -46,11 +47,11 @@ export function SetCard({
     <View style={styles.card}>
       <ThemedText type="smallBold" style={{ color: set.isWarmUp ? colors.warmUp : colors.accent }}>
         {set.isWarmUp
-          ? 'Warm-up Set'
-          : `Set ${setNumbers(entry.sets)[set.position]} of ${countSetsExcludingWarmUps(entry.sets)}`}
+          ? setName(entry.sets, set.position)
+          : `${setName(entry.sets, set.position)} of ${countSetsExcludingWarmUps(entry.sets)}`}
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        Previous: {set.previous ? describeSet(kind, set.previous, displayUnit) : '—'}
+        Previous: {set.previous ? setText(kind, set.previous, displayUnit) : '—'}
       </ThemedText>
       {done && (
         <ThemedText type="smallBold" style={{ color: colors.success }}>
