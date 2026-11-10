@@ -13,14 +13,17 @@ export function useCollapseActiveWorkout(): () => void {
 }
 
 /**
- * Finishing and discarding the Active Workout, on a tap. Finishing with nothing completed
- * explains why and offers to discard instead; discarding always asks for confirmation.
+ * Finishing and discarding the Active Workout, on a tap. Finishing replaces the Active Workout
+ * with its summary (🏆 new Personal Records, update the Routine, save as new Routine).
+ * Finishing with nothing completed explains why and offers to discard instead; discarding
+ * always asks for confirmation.
  */
 export function useEndWorkout(workout: { id: string; name: string }): {
   finish: (onFinished?: (result: FinishResult) => void) => void;
   discard: () => void;
 } {
   const write = useWrite();
+  const router = useRouter();
   const collapse = useCollapseActiveWorkout();
 
   const discardNow = () => {
@@ -50,7 +53,7 @@ export function useEndWorkout(workout: { id: string; name: string }): {
       }
       return;
     }
-    collapse();
+    router.replace({ pathname: '/workout-summary/[id]', params: { id: workout.id } });
     onFinished?.(result);
   };
 

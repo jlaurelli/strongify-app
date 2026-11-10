@@ -172,12 +172,19 @@ export function finishWorkout(db: Database, workoutId: string, now: Date): Finis
     removeUncompletedSets(tx, workoutId);
     tx.update(schema.workouts).set({ finishedAt: now, restEndsAt: null }).where(eq(schema.workouts.id, workoutId)).run();
 
-    const routine = workout.routineId ? routineStructure(tx, workout.routineId) : null;
-    return {
-      records: workoutRecords(tx, workoutId),
-      routineChanged: routine !== null && structureChanged(routine, workoutStructure(tx, workoutId)),
-    };
+    return { records: workoutRecords(tx, workoutId), routineChanged: routineChangedBy(tx, workoutId) };
   });
+}
+
+/**
+ * Whether a Workout's structure differs from the Routine it was started from, which is when
+ * the lifter is offered to update that Routine. False once the Routine has been updated, and
+ * for a Workout with no Routine or whose Routine is gone or Archived.
+ */
+export function routineChangedBy(db: Database, workoutId: string): boolean {
+  const { routineId } = getWorkout(db, workoutId);
+  const routine = routineId ? routineStructure(db, routineId) : null;
+  return routine !== null && structureChanged(routine, workoutStructure(db, workoutId));
 }
 
 /** Tidies a finished Workout after editing, dropping Sets that were never completed. */

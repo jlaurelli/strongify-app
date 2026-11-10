@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 
 import type { Database, ExerciseRow, RoutineRow } from './database';
-import { notFound } from './errors';
+import { notFound, RuleViolation } from './errors';
 import { newId } from './ids';
 import * as schema from './schema';
 import { columnsOf, EMPTY_SET_VALUES, valuesOf, type SetValues } from './set-values';
@@ -60,10 +60,16 @@ export function getRoutine(db: Database, id: string): RoutineDetail {
   };
 }
 
+/** The Routine, Archived or not, or null if there is none (for example a stale link). */
+export function findRoutine(db: Database, id: string): RoutineDetail | null {
+  const exists = db.select({ id: schema.routines.id }).from(schema.routines).where(eq(schema.routines.id, id)).get();
+  return exists ? getRoutine(db, id) : null;
+}
+
 export function createRoutine(db: Database, content: RoutineContent): string {
   return db.transaction((tx) => {
     const id = newId();
-    tx.insert(schema.routines).values({ id, name: content.name.trim() }).run();
+    tx.insert(schema.routines).values({ id, name: routineName(content) }).run();
     insertContents(tx, id, content);
     return id;
   });
@@ -74,7 +80,7 @@ export function saveRoutine(db: Database, id: string, content: RoutineContent): 
   db.transaction((tx) => {
     const routine = getRoutine(tx, id);
     tx.update(schema.routines)
-      .set({ name: content.name.trim(), customised: routine.builtIn || routine.customised })
+      .set({ name: routineName(content), customised: routine.builtIn || routine.customised })
       .where(eq(schema.routines.id, id))
       .run();
     tx.delete(schema.routineExercises).where(eq(schema.routineExercises.routineId, id)).run();
@@ -82,11 +88,15 @@ export function saveRoutine(db: Database, id: string, content: RoutineContent): 
   });
 }
 
-/** Built-ins are Archived; custom Routines are deleted. Workouts started from it are kept either way. */
+/**
+ * Archives a Routine that Workouts came from, or a built-in (so the catalog sync leaves it
+ * removed); deletes any other. Workouts started from it are never changed.
+ */
 export function removeRoutine(db: Database, id: string): 'archived' | 'deleted' {
   return db.transaction((tx) => {
     const routine = getRoutine(tx, id);
-    if (routine.builtIn) {
+    const used = tx.select({ id: schema.workouts.id }).from(schema.workouts).where(eq(schema.workouts.routineId, id)).get();
+    if (routine.builtIn || used) {
       tx.update(schema.routines).set({ archived: true, customised: true }).where(eq(schema.routines.id, id)).run();
       return 'archived';
     }
@@ -127,6 +137,12 @@ function workoutContents(db: Database, workoutId: string): RoutineContent['exerc
     exerciseId: exercise.id,
     targetSets: sets.filter((s) => s.completedAt !== null).map(valuesOf),
   }));
+}
+
+function routineName(content: RoutineContent): string {
+  const name = content.name.trim();
+  if (name === '') throw new RuleViolation('routineNameEmpty', 'A Routine needs a name');
+  return name;
 }
 
 function insertContents(db: Database, routineId: string, content: RoutineContent): void {
