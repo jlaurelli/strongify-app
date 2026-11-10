@@ -23,9 +23,9 @@ describe('CSV export of Sets', () => {
     updateSet(db, warmUpId, { load: 135, reps: 10, isWarmUp: true });
     completeSet(db, warmUpId, at(2, 9, 5));
     updateSettings(db, { displayUnit: 'kg' });
-    const workSetId = addSet(db, benchId);
-    updateSet(db, workSetId, { load: 102.5, reps: 5 });
-    completeSet(db, workSetId, at(2, 9, 10));
+    const setId = addSet(db, benchId);
+    updateSet(db, setId, { load: 102.5, reps: 5 });
+    completeSet(db, setId, at(2, 9, 10));
     addSet(db, benchId); // never completed
 
     addExerciseToWorkout(db, workoutId, 'plank');

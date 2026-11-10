@@ -67,9 +67,9 @@ export function RestTimer({
       </View>
       {upNext && (
         <ThemedText themeColor="textSecondary" style={styles.upNext}>
-          Up next: {upNext.entry.exercise.name}, {setName(upNext.entry.sets, upNext.index)}
+          Up next: {upNext.workoutExercise.exercise.name}, {setName(upNext.workoutExercise.sets, upNext.index)}
           {'\n'}
-          {setText(upNext.entry.exercise.kind, upNext.set.placeholder, workout.displayUnit)}
+          {setText(upNext.workoutExercise.exercise.kind, upNext.set.placeholder, workout.displayUnit)}
         </ThemedText>
       )}
       <Pressable accessibilityRole="button" style={[styles.skip, { backgroundColor: colors.success }]} onPress={onSkip}>
@@ -102,8 +102,8 @@ function AdjustButton({
 
 function latestCompletion(workout: ActiveWorkoutView): Date | null {
   let latest: Date | null = null;
-  for (const entry of workout.exercises) {
-    for (const set of entry.sets) {
+  for (const workoutExercise of workout.exercises) {
+    for (const set of workoutExercise.sets) {
       if (set.completedAt && (!latest || set.completedAt > latest)) latest = set.completedAt;
     }
   }
@@ -114,11 +114,11 @@ function latestCompletion(workout: ActiveWorkoutView): Date | null {
 function nextSetToDo(
   exercises: ActiveWorkoutExercise[],
   from: number,
-): { entry: ActiveWorkoutExercise; set: ActiveSet; index: number } | null {
+): { workoutExercise: ActiveWorkoutExercise; set: ActiveSet; index: number } | null {
   for (let i = 0; i < exercises.length; i++) {
-    const entry = exercises[(from + i) % exercises.length];
-    const index = entry.sets.findIndex((s) => s.completedAt === null);
-    if (index !== -1) return { entry, set: entry.sets[index], index };
+    const workoutExercise = exercises[(from + i) % exercises.length];
+    const index = workoutExercise.sets.findIndex((s) => s.completedAt === null);
+    if (index !== -1) return { workoutExercise, set: workoutExercise.sets[index], index };
   }
   return null;
 }

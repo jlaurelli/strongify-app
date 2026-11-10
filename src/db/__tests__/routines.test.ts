@@ -96,8 +96,8 @@ describe('routines', () => {
       const workoutId = startWorkout(db, { routineId: 'push', now });
       const workout = getWorkout(db, workoutId);
       // Keep only bench (3 sets + 1 extra) and add dips.
-      for (const entry of workout.exercises.slice(1)) {
-        db.delete(schema.workoutExercises).where(eq(schema.workoutExercises.id, entry.id)).run();
+      for (const workoutExercise of workout.exercises.slice(1)) {
+        db.delete(schema.workoutExercises).where(eq(schema.workoutExercises.id, workoutExercise.id)).run();
       }
       const bench = workout.exercises[0];
       addSet(db, bench.id);

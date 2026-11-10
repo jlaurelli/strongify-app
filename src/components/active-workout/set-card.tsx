@@ -16,17 +16,17 @@ import { isTouched, markTouched } from './touched-fields';
 
 /** One Set of the current Exercise: its label, Previous, an input per field, and Set-level actions. */
 export function SetCard({
-  entry,
+  workoutExercise,
   set,
   displayUnit,
 }: {
-  entry: ActiveWorkoutExercise;
+  workoutExercise: ActiveWorkoutExercise;
   set: ActiveSet;
   displayUnit: WeightUnit;
 }) {
   const colors = useTheme();
   const act = useAction();
-  const { kind } = entry.exercise;
+  const { kind } = workoutExercise.exercise;
   const done = set.completedAt !== null;
 
   const change = (field: SetField, value: number | Weight | null) => {
@@ -47,8 +47,8 @@ export function SetCard({
     <View style={styles.card}>
       <ThemedText type="smallBold" style={{ color: set.isWarmUp ? colors.warmUp : colors.accent }}>
         {set.isWarmUp
-          ? setName(entry.sets, set.position)
-          : `${setName(entry.sets, set.position)} of ${countSetsExcludingWarmUps(entry.sets)}`}
+          ? setName(workoutExercise.sets, set.position)
+          : `${setName(workoutExercise.sets, set.position)} of ${countSetsExcludingWarmUps(workoutExercise.sets)}`}
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         Previous: {set.previous ? setText(kind, set.previous, displayUnit) : '—'}

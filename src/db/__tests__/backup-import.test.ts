@@ -40,13 +40,13 @@ function databaseWithHistory() {
 
   const workoutId = logPastWorkout(db, { name: 'Bench day', routineId: 'push', startedAt: at(2, 9), finishedAt: at(2, 10) });
   updateWorkout(db, workoutId, { notes: 'Felt strong' });
-  const entryId = addExerciseToWorkout(db, workoutId, 'bench-press-barbell');
-  setWorkoutExerciseNotes(db, entryId, 'Seat 4');
+  const workoutExerciseId = addExerciseToWorkout(db, workoutId, 'bench-press-barbell');
+  setWorkoutExerciseNotes(db, workoutExerciseId, 'Seat 4');
   const firstSetId = getWorkout(db, workoutId).exercises[0].sets[0].id;
   updateSettings(db, { displayUnit: 'lb' });
   updateSet(db, firstSetId, { load: 135, reps: 10, isWarmUp: true });
   completeSet(db, firstSetId, at(2, 9, 5));
-  const secondSetId = addSet(db, entryId);
+  const secondSetId = addSet(db, workoutExerciseId);
   updateSet(db, secondSetId, { load: 227.5, reps: 5 });
   completeSet(db, secondSetId, at(2, 9, 10));
 

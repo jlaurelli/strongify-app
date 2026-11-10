@@ -17,7 +17,7 @@ export function PersonalRecordsList({
   displayUnit: WeightUnit;
 }) {
   if (records.length === 0) {
-    return <ThemedText themeColor="textSecondary">No Personal Records yet. Complete a working Set to set one.</ThemedText>;
+    return <ThemedText themeColor="textSecondary">No Personal Records yet. Complete a Set (Warm-up Sets excluded) to set one.</ThemedText>;
   }
   return (
     <View style={styles.list}>

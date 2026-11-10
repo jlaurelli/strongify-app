@@ -196,11 +196,11 @@ function readRoutine(value: unknown, path: string): BackupRoutine {
     customised: boolean(r.customised, field(path, 'customised')),
     archived: boolean(r.archived, field(path, 'archived')),
     createdAt: timestamp(r.createdAt, field(path, 'createdAt')),
-    exercises: list(r.exercises, field(path, 'exercises'), (entry, entryPath) => {
-      const e = record(entry, entryPath, ['exerciseId', 'targetSets']);
+    exercises: list(r.exercises, field(path, 'exercises'), (routineExercise, routineExercisePath) => {
+      const e = record(routineExercise, routineExercisePath, ['exerciseId', 'targetSets']);
       return {
-        exerciseId: string(e.exerciseId, field(entryPath, 'exerciseId')),
-        targetSets: list(e.targetSets, field(entryPath, 'targetSets'), readTargetSet),
+        exerciseId: string(e.exerciseId, field(routineExercisePath, 'exerciseId')),
+        targetSets: list(e.targetSets, field(routineExercisePath, 'targetSets'), readTargetSet),
       };
     }),
   };
@@ -225,12 +225,12 @@ function readWorkout(value: unknown, path: string): BackupWorkout {
     finishedAt: nullable(w.finishedAt, field(path, 'finishedAt'), timestamp),
     notes: nullable(w.notes, field(path, 'notes'), string),
     restEndsAt: nullable(w.restEndsAt, field(path, 'restEndsAt'), timestamp),
-    exercises: list(w.exercises, field(path, 'exercises'), (entry, entryPath) => {
-      const e = record(entry, entryPath, ['exerciseId', 'notes', 'sets']);
+    exercises: list(w.exercises, field(path, 'exercises'), (workoutExercise, workoutExercisePath) => {
+      const e = record(workoutExercise, workoutExercisePath, ['exerciseId', 'notes', 'sets']);
       return {
-        exerciseId: string(e.exerciseId, field(entryPath, 'exerciseId')),
-        notes: nullable(e.notes, field(entryPath, 'notes'), string),
-        sets: list(e.sets, field(entryPath, 'sets'), readSet),
+        exerciseId: string(e.exerciseId, field(workoutExercisePath, 'exerciseId')),
+        notes: nullable(e.notes, field(workoutExercisePath, 'notes'), string),
+        sets: list(e.sets, field(workoutExercisePath, 'sets'), readSet),
       };
     }),
   };
@@ -313,12 +313,12 @@ function insertBackup(db: Database, backup: Backup): void {
   for (const r of backup.routines) {
     const { exercises, ...routine } = r;
     db.insert(schema.routines).values({ ...routine, createdAt: date(r.createdAt) }).run();
-    exercises.forEach((entry, position) => {
+    exercises.forEach((routineExercise, position) => {
       const routineExerciseId = newId();
       db.insert(schema.routineExercises)
-        .values({ id: routineExerciseId, routineId: r.id, exerciseId: entry.exerciseId, position })
+        .values({ id: routineExerciseId, routineId: r.id, exerciseId: routineExercise.exerciseId, position })
         .run();
-      entry.targetSets.forEach((target: BackupTargetSet, setPosition) => {
+      routineExercise.targetSets.forEach((target: BackupTargetSet, setPosition) => {
         db.insert(schema.targetSets)
           .values({ id: newId(), routineExerciseId, position: setPosition, ...columnsOf(target) })
           .run();
@@ -338,12 +338,12 @@ function insertBackup(db: Database, backup: Backup): void {
         restEndsAt: optionalDate(w.restEndsAt),
       })
       .run();
-    w.exercises.forEach((entry, position) => {
+    w.exercises.forEach((workoutExercise, position) => {
       const workoutExerciseId = newId();
       db.insert(schema.workoutExercises)
-        .values({ id: workoutExerciseId, workoutId: w.id, exerciseId: entry.exerciseId, position, notes: entry.notes })
+        .values({ id: workoutExerciseId, workoutId: w.id, exerciseId: workoutExercise.exerciseId, position, notes: workoutExercise.notes })
         .run();
-      entry.sets.forEach((set: BackupSet, setPosition) => {
+      workoutExercise.sets.forEach((set: BackupSet, setPosition) => {
         db.insert(schema.sets)
           .values({
             id: newId(),

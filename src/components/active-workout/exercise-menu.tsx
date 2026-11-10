@@ -14,7 +14,7 @@ import { useAction } from '@/hooks/use-action';
 import { Sheet, SheetTextField } from './sheet';
 
 /** The parts of a Workout's Exercise that its menu needs. */
-export type MenuEntry = {
+export type MenuWorkoutExercise = {
   id: string;
   exercise: Pick<ExerciseRow, 'name' | 'kind'>;
   notes: string | null;
@@ -27,12 +27,12 @@ export type MenuEntry = {
  * notes are saved when the panel closes.
  */
 export function ExerciseMenu({
-  entry,
+  workoutExercise,
   position,
   count,
   onRemoved,
 }: {
-  entry: MenuEntry;
+  workoutExercise: MenuWorkoutExercise;
   /** Where the Exercise is in the Workout (0-based), and how many Exercises the Workout has. */
   position: number;
   count: number;
@@ -43,10 +43,10 @@ export function ExerciseMenu({
   const [open, setOpen] = useState(false);
   const [swapping, setSwapping] = useState(false);
   const [notes, setNotes] = useState('');
-  const { name } = entry.exercise;
+  const { name } = workoutExercise.exercise;
 
   const openMenu = () => {
-    setNotes(entry.notes ?? '');
+    setNotes(workoutExercise.notes ?? '');
     setOpen(true);
   };
 
@@ -57,21 +57,21 @@ export function ExerciseMenu({
 
   const saveNotesAndClose = () => {
     const typed = notes.trim() === '' ? null : notes;
-    if (typed !== entry.notes) act((db) => setWorkoutExerciseNotes(db, entry.id, typed));
+    if (typed !== workoutExercise.notes) act((db) => setWorkoutExerciseNotes(db, workoutExercise.id, typed));
     close();
   };
 
-  const move = (toIndex: number) => act((db) => moveWorkoutExercise(db, entry.id, toIndex));
+  const move = (toIndex: number) => act((db) => moveWorkoutExercise(db, workoutExercise.id, toIndex));
 
   // Sets carry over to an Exercise of the same Kind; otherwise they are cleared, so ask first.
   const swap = (exerciseId: string) => {
     const swapNow = () => {
       setSwapping(false);
-      act((db) => swapWorkoutExercise(db, entry.id, exerciseId));
+      act((db) => swapWorkoutExercise(db, workoutExercise.id, exerciseId));
     };
     const replacement = readOnTap((db) => getExercise(db, exerciseId));
-    const logged = entry.sets.some((s) => s.completedAt !== null);
-    if (replacement.kind === entry.exercise.kind || !logged) return swapNow();
+    const logged = workoutExercise.sets.some((s) => s.completedAt !== null);
+    if (replacement.kind === workoutExercise.exercise.kind || !logged) return swapNow();
     Alert.alert(
       `Swap to ${replacement.name}?`,
       `${replacement.name} is measured differently, so the Sets logged for ${name} will be cleared.`,
@@ -91,7 +91,7 @@ export function ExerciseMenu({
         onPress: () => {
           close();
           const removed = act((db) => {
-            removeWorkoutExercise(db, entry.id);
+            removeWorkoutExercise(db, workoutExercise.id);
             return true;
           });
           if (removed) onRemoved?.();

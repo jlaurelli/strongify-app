@@ -58,20 +58,20 @@ export default function WorkoutDetailScreen() {
         />
       </View>
 
-      {workout.exercises.map((entry, i) => {
-        const sets = entry.sets.map((set) => loggedSetOf(entry.exercise.kind, set)).filter((set) => set !== null);
+      {workout.exercises.map((workoutExercise, i) => {
+        const sets = workoutExercise.sets.map((set) => loggedSetOf(workoutExercise.exercise.kind, set)).filter((set) => set !== null);
         const numbers = setNumbers(sets);
         return (
           <View
-            key={entry.id}
+            key={workoutExercise.id}
             testID={`workout-exercise-${i}`}
             style={[styles.exercise, { backgroundColor: colors.backgroundElement }]}>
             <ThemedText type="smallBold" accessibilityRole="header">
-              {entry.exercise.name}
+              {workoutExercise.exercise.name}
             </ThemedText>
-            {entry.notes && (
+            {workoutExercise.notes && (
               <ThemedText type="small" themeColor="textSecondary">
-                {entry.notes}
+                {workoutExercise.notes}
               </ThemedText>
             )}
             {sets.map((set, s) => (
@@ -79,7 +79,7 @@ export default function WorkoutDetailScreen() {
                 <ThemedText type="small" themeColor={set.isWarmUp ? 'warmUp' : 'textSecondary'} style={styles.setLabel}>
                   {set.isWarmUp ? 'W' : String(numbers[s])}
                 </ThemedText>
-                <ThemedText>{setText(entry.exercise.kind, valuesFromPerformance(entry.exercise.kind, set), displayUnit)}</ThemedText>
+                <ThemedText>{setText(workoutExercise.exercise.kind, valuesFromPerformance(workoutExercise.exercise.kind, set), displayUnit)}</ThemedText>
               </View>
             ))}
           </View>
