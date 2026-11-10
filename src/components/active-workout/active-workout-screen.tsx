@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,9 +12,12 @@ import { useCollapseActiveWorkout, useEndWorkout } from '@/hooks/use-end-workout
 import { secondsBetween, useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 
+import { AddExerciseButton } from './add-exercise-button';
+import { ExerciseMenu } from './exercise-menu';
 import { SetCard } from './set-card';
 import { SetDots } from './set-dots';
 import { SetPager, type PageStep } from './set-pager';
+import { WorkoutDetailsButton } from './workout-details-button';
 
 /**
  * The Focus layout: one Set at a time. A header with the Workout's name, clock and Finish; a chip
@@ -36,7 +39,7 @@ export function ActiveWorkoutScreen({ workout }: { workout: ActiveWorkoutView })
   const exerciseIndex = Math.max(0, workout.exercises.findIndex((e) => e.id === exerciseId));
   const entry: ActiveWorkoutExercise | undefined = workout.exercises[exerciseIndex];
 
-  const chooseExercise = (id: string) => {
+  const chooseExercise = (id: string | null) => {
     setExerciseId(id);
     setSelectedSetId(null);
   };
@@ -47,14 +50,14 @@ export function ActiveWorkoutScreen({ workout }: { workout: ActiveWorkoutView })
         <Pressable accessibilityRole="button" accessibilityLabel="Collapse" hitSlop={8} onPress={collapse}>
           <ThemedText type="smallBold">⌄</ThemedText>
         </Pressable>
-        <View style={styles.headerTitle}>
+        <WorkoutDetailsButton workout={workout} style={styles.headerTitle}>
           <ThemedText type="smallBold" numberOfLines={1}>
             {workout.name}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary" style={styles.clock}>
             {formatDuration(secondsBetween(workout.startedAt, now))}
           </ThemedText>
-        </View>
+        </WorkoutDetailsButton>
         <Pressable accessibilityRole="button" hitSlop={8} onPress={discard}>
           <ThemedText type="small" themeColor="textSecondary">
             Discard
@@ -88,12 +91,25 @@ export function ActiveWorkoutScreen({ workout }: { workout: ActiveWorkoutView })
             </Pressable>
           );
         })}
+        <AddExerciseButton workoutId={workout.id} onAdded={chooseExercise} />
       </ScrollView>
 
       {entry ? (
         <ExerciseFocus
           key={entry.id}
           entry={entry}
+          menu={
+            <ExerciseMenu
+              entry={entry}
+              position={exerciseIndex}
+              count={workout.exercises.length}
+              onRemoved={() => {
+                // Show the Exercise that took its place, or the new last one.
+                const rest = workout.exercises.filter((e) => e.id !== entry.id);
+                chooseExercise(rest[Math.min(exerciseIndex, rest.length - 1)]?.id ?? null);
+              }}
+            />
+          }
           displayUnit={workout.displayUnit}
           selectedSetId={selectedSetId}
           onSelectSet={setSelectedSetId}
@@ -114,7 +130,7 @@ export function ActiveWorkoutScreen({ workout }: { workout: ActiveWorkoutView })
         />
       ) : (
         <View style={styles.body}>
-          <ThemedText themeColor="textSecondary">This Workout has no Exercises yet.</ThemedText>
+          <ThemedText themeColor="textSecondary">This Workout has no Exercises yet. Tap + Exercise to add one.</ThemedText>
         </View>
       )}
     </SafeAreaView>
@@ -124,6 +140,7 @@ export function ActiveWorkoutScreen({ workout }: { workout: ActiveWorkoutView })
 /** The current Exercise: its name, the Set being viewed, the set dots and the main button. */
 function ExerciseFocus({
   entry,
+  menu,
   displayUnit,
   selectedSetId,
   onSelectSet,
@@ -133,6 +150,8 @@ function ExerciseFocus({
   onNextExercise,
 }: {
   entry: ActiveWorkoutExercise;
+  /** Controls for changing the Exercise itself, shown beside its name. */
+  menu: ReactNode;
   displayUnit: ActiveWorkoutView['displayUnit'];
   selectedSetId: string | null;
   onSelectSet: (setId: string | null) => void;
@@ -157,9 +176,17 @@ function ExerciseFocus({
 
   return (
     <View style={styles.body}>
-      <ThemedText type="subtitle" accessibilityRole="header" style={styles.exerciseName}>
-        {entry.exercise.name}
-      </ThemedText>
+      <View style={styles.exerciseTitle}>
+        <ThemedText type="subtitle" accessibilityRole="header" style={styles.exerciseName}>
+          {entry.exercise.name}
+        </ThemedText>
+        {menu}
+      </View>
+      {entry.notes && (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.exerciseName}>
+          {entry.notes}
+        </ThemedText>
+      )}
 
       <SetPager canGo={canGo} onGo={go}>
         {set ? (
@@ -225,7 +252,8 @@ const styles = StyleSheet.create({
   },
   chipName: { flexShrink: 1 },
   body: { flex: 1, alignItems: 'center', padding: Spacing.three, gap: Spacing.two },
-  exerciseName: { textAlign: 'center' },
+  exerciseTitle: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  exerciseName: { textAlign: 'center', flexShrink: 1 },
   spacer: { flex: 1 },
   main: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 18, borderRadius: 14 },
   mainText: { fontSize: 18, lineHeight: 24, fontWeight: 800 },

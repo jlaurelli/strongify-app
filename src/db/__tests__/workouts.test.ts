@@ -250,6 +250,17 @@ describe('editing Workouts', () => {
     expect(getWorkout(db, workoutId).exercises[0].sets[0].reps).toBeNull();
   });
 
+  it('renames a Workout, trimming the name, and rejects an empty name', () => {
+    const db = createSeededTestDatabase();
+    const workoutId = startWorkout(db, { routineId: 'push', now: at(1, 9) });
+
+    updateWorkout(db, workoutId, { name: '  Heavy Push ', notes: 'Gym was busy' });
+    expect(getWorkout(db, workoutId)).toMatchObject({ name: 'Heavy Push', notes: 'Gym was busy' });
+
+    expect(() => updateWorkout(db, workoutId, { name: '  ' })).toThrow(violation('workoutNameEmpty'));
+    expect(getWorkout(db, workoutId).name).toBe('Heavy Push');
+  });
+
   it('rejects a finish time before the start', () => {
     const db = createSeededTestDatabase();
     const { workoutId } = logBench(db, 1, [[100, 5]]);
