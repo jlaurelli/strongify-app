@@ -12,8 +12,3 @@ export function useNow(): Date {
   }, []);
   return now;
 }
-
-/** Whole seconds from `from` to `to`, never negative. */
-export function secondsBetween(from: Date, to: Date): number {
-  return Math.max(0, Math.floor((to.getTime() - from.getTime()) / 1000));
-}

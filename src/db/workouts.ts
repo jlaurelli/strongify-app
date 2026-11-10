@@ -211,6 +211,21 @@ export function discardWorkout(db: Database, workoutId: string): void {
   });
 }
 
+/**
+ * Discards the Active Workout and starts a new one in a single transaction, so a refused
+ * start (an unknown Routine, say) keeps the Active Workout. Returns the new Workout's id.
+ */
+export function discardAndStartWorkout(
+  db: Database,
+  activeWorkoutId: string,
+  input: { routineId?: string; now: Date },
+): string {
+  return db.transaction((tx) => {
+    discardWorkout(tx, activeWorkoutId);
+    return startWorkout(tx, input);
+  });
+}
+
 export function deleteWorkout(db: Database, workoutId: string): void {
   db.delete(schema.workouts).where(eq(schema.workouts.id, workoutId)).run();
 }

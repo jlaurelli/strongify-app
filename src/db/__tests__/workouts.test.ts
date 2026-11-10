@@ -8,6 +8,7 @@ import {
   addSet,
   adjustRestTimer,
   completeSet,
+  discardAndStartWorkout,
   discardWorkout,
   exerciseHistory,
   findWorkout,
@@ -70,6 +71,26 @@ describe('starting a Workout', () => {
     const db = createSeededTestDatabase();
     startWorkout(db, { now: at(1, 9) });
     expect(() => startWorkout(db, { now: at(1, 10) })).toThrow(violation('activeWorkoutExists'));
+  });
+
+  it('discards the Active Workout and starts a new one in one step', () => {
+    const db = createSeededTestDatabase();
+    const old = startWorkout(db, { routineId: 'legs', now: at(1, 9) });
+
+    const id = discardAndStartWorkout(db, old, { routineId: 'push', now: at(1, 10) });
+
+    expect(findWorkout(db, old)).toBeNull();
+    expect(getActiveWorkout(db)).toMatchObject({ id, name: 'Push', startedAt: at(1, 10) });
+  });
+
+  it('keeps the Active Workout when the new one cannot start', () => {
+    const db = createSeededTestDatabase();
+    const old = startWorkout(db, { routineId: 'legs', now: at(1, 9) });
+
+    expect(() => discardAndStartWorkout(db, old, { routineId: 'no-such-routine', now: at(1, 10) })).toThrow(
+      violation('notFound'),
+    );
+    expect(getActiveWorkout(db)?.id).toBe(old);
   });
 });
 

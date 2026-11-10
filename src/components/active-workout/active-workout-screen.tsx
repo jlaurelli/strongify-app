@@ -5,11 +5,11 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { addSet, adjustRestTimer, completeSet, stopRestTimer, uncompleteSet } from '@/db/workouts';
-import { formatDuration } from '@/domain/duration';
+import { formatDuration, secondsBetween } from '@/domain/duration';
 import { useAction } from '@/hooks/use-action';
 import type { ActiveWorkoutExercise, ActiveWorkoutView } from '@/hooks/use-active-workout';
 import { useCollapseActiveWorkout, useEndWorkout } from '@/hooks/use-end-workout';
-import { secondsBetween, useNow } from '@/hooks/use-now';
+import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 
 import { AddExerciseButton } from './add-exercise-button';

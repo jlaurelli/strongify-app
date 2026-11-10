@@ -3,9 +3,8 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import { setName, setText } from '@/components/set-text';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { formatDuration } from '@/domain/duration';
+import { formatDuration, secondsBetween } from '@/domain/duration';
 import type { ActiveSet, ActiveWorkoutExercise, ActiveWorkoutView } from '@/hooks/use-active-workout';
-import { secondsBetween } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 
 

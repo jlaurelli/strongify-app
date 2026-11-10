@@ -14,10 +14,9 @@ import type { Database } from '@/db/database';
 import { loggedSetOf, valuesFromPerformance } from '@/db/set-values';
 import { getSettings } from '@/db/settings';
 import { deleteWorkout, findWorkout, workoutRecords } from '@/db/workouts';
-import { formatWorkoutDuration } from '@/domain/duration';
+import { formatWorkoutDuration, secondsBetween } from '@/domain/duration';
 import { setNumbers } from '@/domain/set-number';
 import { useAction } from '@/hooks/use-action';
-import { secondsBetween } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 
 /** A finished Workout as logged, in the Display Unit. Opening it only reads; edits and deleting are taps. */
