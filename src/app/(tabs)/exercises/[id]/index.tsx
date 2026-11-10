@@ -5,6 +5,7 @@ import { ActionButton } from '@/components/action-button';
 import { useRead } from '@/components/database-provider';
 import { EXERCISE_KIND_LABELS } from '@/components/exercise-kind-label';
 import { PersonalRecordsList } from '@/components/personal-records-list';
+import { ProgressCharts } from '@/components/progress-charts';
 import { Screen } from '@/components/screen';
 import { setText } from '@/components/set-text';
 import { ThemedText } from '@/components/themed-text';
@@ -52,7 +53,7 @@ export default function ExerciseDetailScreen() {
         />
       </View>
 
-      {/* Progress charts (#11) go here, between Personal Records and History. */}
+      <ProgressCharts exerciseId={exercise.id} kind={exercise.kind} displayUnit={displayUnit} />
 
       <View style={styles.section}>
         <ThemedText type="subtitle" accessibilityRole="header">
