@@ -130,6 +130,67 @@ describe('Exercise detail', () => {
     expect(records.getAllByLabelText(/: /)).toHaveLength(expected.length);
   });
 
+  describe('progress charts', () => {
+    /** A day relative to today, as YYYY-MM-DD, so the ranges always split the Workouts the same way. */
+    const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+
+    function seedThreeEras(db: Database) {
+      const id = createExercise(db, { name: 'Floor Press', kind: 'weightReps' });
+      logWorkout(db, id, 'Long ago', daysAgo(730), [{ load: 80, reps: 1 }]);
+      logWorkout(db, id, 'Last winter', daysAgo(180), [{ load: 90, reps: 1 }, { load: 20, reps: 1, isWarmUp: true }]);
+      logWorkout(db, id, 'Recent', daysAgo(20), [{ load: 90, reps: 3 }, { load: 60, reps: 20 }]);
+      return id;
+    }
+
+    it('switches between 3 months, 1 year and all time', async () => {
+      const db = createSeededTestDatabase();
+      const id = seedThreeEras(db);
+      await renderApp(db, `/exercises/${id}`);
+
+      const charts = within(screen.getByTestId('progress-charts'));
+      // 90 kg × 3 estimates 99 kg; 60 kg × 20 is too many reps to estimate from.
+      expect(charts.getByLabelText('Estimated 1RM: 1 Workout, first 99 kg, last 99 kg, best 99 kg')).toBeOnTheScreen();
+      expect(charts.getByLabelText('Heaviest weight: 1 Workout, first 90 kg, last 90 kg, best 90 kg')).toBeOnTheScreen();
+
+      await fireEvent.press(charts.getByRole('radio', { name: '1 year' }));
+      expect(charts.getByLabelText('Estimated 1RM: 2 Workouts, first 90 kg, last 99 kg, best 99 kg')).toBeOnTheScreen();
+
+      await fireEvent.press(charts.getByRole('radio', { name: 'All time' }));
+      expect(charts.getByLabelText('Estimated 1RM: 3 Workouts, first 80 kg, last 99 kg, best 99 kg')).toBeOnTheScreen();
+      expect(charts.getByLabelText('Heaviest weight: 3 Workouts, first 80 kg, last 90 kg, best 90 kg')).toBeOnTheScreen();
+    });
+
+    it('shows chart values in the Display Unit', async () => {
+      const db = createSeededTestDatabase();
+      const id = seedThreeEras(db);
+      updateSettings(db, { displayUnit: 'lb' });
+      await renderApp(db, `/exercises/${id}`);
+
+      const charts = within(screen.getByTestId('progress-charts'));
+      await fireEvent.press(charts.getByRole('radio', { name: 'All time' }));
+      expect(charts.getByLabelText('Estimated 1RM: 3 Workouts, first 176 lb, last 218 lb, best 218 lb')).toBeOnTheScreen();
+      expect(charts.getByLabelText('Heaviest weight: 3 Workouts, first 176 lb, last 198 lb, best 198 lb')).toBeOnTheScreen();
+    });
+
+    it('shows only a best-performance chart for Exercises that are not weight × reps', async () => {
+      const db = createSeededTestDatabase();
+      const id = createExercise(db, { name: 'Long Plank', kind: 'duration' });
+      logWorkout(db, id, 'Core', daysAgo(10), [{ durationSeconds: 75 }, { durationSeconds: 90 }]);
+      await renderApp(db, `/exercises/${id}`);
+
+      const charts = within(screen.getByTestId('progress-charts'));
+      expect(charts.getByLabelText('Longest hold: 1 Workout, first 1:30, last 1:30, best 1:30')).toBeOnTheScreen();
+      expect(charts.queryByLabelText(/^Estimated 1RM/)).not.toBeOnTheScreen();
+    });
+
+    it('says when a range has no Workouts', async () => {
+      const db = createSeededTestDatabase();
+      await renderApp(db, '/exercises/pull-up');
+
+      expect(within(screen.getByTestId('progress-charts')).getByLabelText('Most reps: no Workouts in this range')).toBeOnTheScreen();
+    });
+  });
+
   it('keeps the Exercise editor one tap away', async () => {
     const db = createSeededTestDatabase();
     await renderApp(db, '/exercises/pull-up');
