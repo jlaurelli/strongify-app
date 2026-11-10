@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { setNumbers } from '@/domain/set-number';
 import type { ActiveSet } from '@/hooks/use-active-workout';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -18,12 +19,13 @@ export function SetDots({
   onAdd: () => void;
 }) {
   const colors = useTheme();
+  const numbers = setNumbers(sets);
   return (
     <View style={styles.row}>
-      {sets.map((set) => {
+      {sets.map((set, index) => {
         const done = set.completedAt !== null;
         const current = set.id === currentSetId;
-        const name = `${set.isWarmUp ? 'Warm-up Set' : 'Set'} ${set.position + 1}${done ? ', done' : ''}`;
+        const name = `${set.isWarmUp ? 'Warm-up Set' : 'Set'} ${numbers[index]}${done ? ', done' : ''}`;
         return (
           <Pressable
             key={set.id}

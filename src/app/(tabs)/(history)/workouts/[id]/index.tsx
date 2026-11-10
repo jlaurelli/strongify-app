@@ -15,6 +15,7 @@ import { loggedSetOf } from '@/db/set-values';
 import { getSettings } from '@/db/settings';
 import { deleteWorkout, findWorkout, workoutRecords } from '@/db/workouts';
 import { formatWorkoutDuration } from '@/domain/duration';
+import { setNumbers } from '@/domain/set-number';
 import { useAction } from '@/hooks/use-action';
 import { secondsBetween } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
@@ -60,6 +61,7 @@ export default function WorkoutDetailScreen() {
 
       {workout.exercises.map((entry, i) => {
         const sets = entry.sets.map((set) => loggedSetOf(entry.exercise.kind, set)).filter((set) => set !== null);
+        const numbers = setNumbers(sets);
         return (
           <View
             key={entry.id}
@@ -76,7 +78,7 @@ export default function WorkoutDetailScreen() {
             {sets.map((set, s) => (
               <View key={s} style={styles.set}>
                 <ThemedText type="small" themeColor={set.isWarmUp ? 'warmUp' : 'textSecondary'} style={styles.setLabel}>
-                  {set.isWarmUp ? 'W' : String(sets.slice(0, s + 1).filter((x) => !x.isWarmUp).length)}
+                  {set.isWarmUp ? 'W' : String(numbers[s])}
                 </ThemedText>
                 <ThemedText>{setText(entry.exercise.kind, set, displayUnit)}</ThemedText>
               </View>

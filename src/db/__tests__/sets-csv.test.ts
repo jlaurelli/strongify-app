@@ -14,7 +14,7 @@ describe('CSV export of Sets', () => {
     expect(exportSetsCsv(db)).toBe('date,workout,exercise,set_number,warm_up,weight,unit,reps,duration_seconds\r\n');
   });
 
-  it('has one row per completed Set with weights as entered, leaving out incomplete Sets', () => {
+  it('has one row per completed Set with weights as entered and set_number counting every Set of the Exercise, Warm-up Sets included, leaving out incomplete Sets', () => {
     const db = createSeededTestDatabase();
     const workoutId = logPastWorkout(db, { name: 'Bench, "heavy"', startedAt: at(2, 9), finishedAt: at(2, 10) });
     const benchId = addExerciseToWorkout(db, workoutId, 'bench-press-barbell');

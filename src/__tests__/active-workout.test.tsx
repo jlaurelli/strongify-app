@@ -287,7 +287,7 @@ describe('Logging Sets', () => {
 
     await fireEvent.press(screen.getByRole('switch', { name: 'Warm-up Set' }));
     expect(benchSets(db)[0].isWarmUp).toBe(true);
-    expect(screen.getByText('Warm-up Set of 3')).toBeOnTheScreen();
+    expect(screen.getByText('Warm-up Set')).toBeOnTheScreen();
 
     await completeSetAndSkipRest();
     await fireEvent.press(screen.getByRole('button', { name: 'Warm-up Set 1, done' }));
@@ -297,7 +297,7 @@ describe('Logging Sets', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Add Set' }));
     expect(benchSets(db)).toHaveLength(4);
-    expect(screen.getByText('Set 4 of 4')).toBeOnTheScreen();
+    expect(screen.getByText('Set 3 of 3')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Remove Set' }));
     expect(benchSets(db)).toHaveLength(3);
@@ -320,6 +320,21 @@ describe('Logging Sets', () => {
     await pressAlertButton('Remove Set');
     expect(benchSets(db)).toHaveLength(2);
     expect(benchSets(db).every((set) => set.completedAt === null)).toBe(true);
+  });
+
+  it('numbers Sets among the Sets that are not Warm-up Sets, as the Workout detail does', async () => {
+    const db = createSeededTestDatabase();
+    loggedPushLastWeek(db, 100, 5);
+    await renderApp(db, '/workout');
+    await fireEvent.press(screen.getByRole('button', { name: 'Start Push' }));
+
+    await fireEvent.press(screen.getByRole('switch', { name: 'Warm-up Set' }));
+    expect(screen.getByText('Warm-up Set')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Set 1' }));
+    expect(screen.getByText('Set 1 of 2')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Set 2' }));
+    expect(screen.getByText('Set 2 of 2')).toBeOnTheScreen();
   });
 
   it('moves between Sets and Exercises', async () => {

@@ -3,6 +3,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { removeSet, updateSet } from '@/db/workouts';
+import { countSetsExcludingWarmUps, setNumbers } from '@/domain/set-number';
 import type { Weight, WeightUnit } from '@/domain/weight';
 import { useAction } from '@/hooks/use-action';
 import type { ActiveSet, ActiveWorkoutExercise } from '@/hooks/use-active-workout';
@@ -44,7 +45,9 @@ export function SetCard({
   return (
     <View style={styles.card}>
       <ThemedText type="smallBold" style={{ color: set.isWarmUp ? colors.warmUp : colors.accent }}>
-        {set.isWarmUp ? 'Warm-up Set' : `Set ${set.position + 1}`} of {entry.sets.length}
+        {set.isWarmUp
+          ? 'Warm-up Set'
+          : `Set ${setNumbers(entry.sets)[set.position]} of ${countSetsExcludingWarmUps(entry.sets)}`}
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         Previous: {set.previous ? describeSet(kind, set.previous, displayUnit) : '—'}

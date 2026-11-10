@@ -14,6 +14,7 @@ import { findExercise } from '@/db/exercises';
 import { getSettings } from '@/db/settings';
 import { exerciseHistory } from '@/db/workouts';
 import { personalRecords } from '@/domain/personal-records';
+import { setNumbers } from '@/domain/set-number';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function ExerciseDetailScreen() {
@@ -73,10 +74,10 @@ export default function ExerciseDetailScreen() {
             <ThemedText type="small" themeColor="textSecondary">
               {workout.startedAt.toLocaleDateString(undefined, { dateStyle: 'medium' })}
             </ThemedText>
-            {workout.sets.map((set, i) => (
+            {workout.sets.map((set, i, sets) => (
               <View key={i} style={styles.set}>
                 <ThemedText type="small" themeColor={set.isWarmUp ? 'warmUp' : 'textSecondary'} style={styles.setLabel}>
-                  {set.isWarmUp ? 'W' : String(workingSetNumber(workout.sets, i))}
+                  {set.isWarmUp ? 'W' : String(setNumbers(sets)[i])}
                 </ThemedText>
                 <ThemedText>{setText(exercise.kind, set, displayUnit)}</ThemedText>
               </View>
@@ -88,10 +89,6 @@ export default function ExerciseDetailScreen() {
   );
 }
 
-/** Warm-up Sets are labelled W, so working Sets are numbered without them. */
-function workingSetNumber(sets: readonly { isWarmUp: boolean }[], index: number): number {
-  return sets.slice(0, index + 1).filter((s) => !s.isWarmUp).length;
-}
 
 const styles = StyleSheet.create({
   summary: { gap: Spacing.two },
