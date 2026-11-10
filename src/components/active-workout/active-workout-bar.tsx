@@ -9,8 +9,11 @@ import { formatDuration } from '@/domain/duration';
 import { secondsBetween, useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 
+import { restSecondsLeft } from './rest-timer';
+
 /**
- * The persistent bar shown while a Workout is in progress: its name and running clock. Tapping
+ * The persistent bar shown while a Workout is in progress: its name, running clock and any
+ * Rest Timer countdown. Tapping
  * it expands the Active Workout screen. Tab screens render it at their foot, which native tabs
  * place directly above the tab bar; only the focused screen's bar is drawn.
  */
@@ -21,19 +24,21 @@ export function ActiveWorkoutBar() {
 
 function FocusedBar() {
   const workout = useRead(getActiveWorkout);
-  return workout && <Bar name={workout.name} startedAt={workout.startedAt} />;
+  return workout && <Bar name={workout.name} startedAt={workout.startedAt} restEndsAt={workout.restEndsAt} />;
 }
 
-function Bar({ name, startedAt }: { name: string; startedAt: Date }) {
+function Bar({ name, startedAt, restEndsAt }: { name: string; startedAt: Date; restEndsAt: Date | null }) {
   const colors = useTheme();
   const router = useRouter();
   const now = useNow();
   const clock = formatDuration(secondsBetween(startedAt, now));
+  const restLeft = restSecondsLeft(restEndsAt, now);
+  const rest = restLeft > 0 ? `Rest ${formatDuration(restLeft)}` : null;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Active Workout: ${name}, ${clock}`}
+      accessibilityLabel={`Active Workout: ${name}, ${clock}${rest ? `, ${rest}` : ''}`}
       accessibilityHint="Opens the Active Workout"
       onPress={() => router.push('/active-workout')}
       style={[styles.bar, { backgroundColor: colors.backgroundElement, borderTopColor: colors.backgroundSelected }]}>
@@ -45,6 +50,11 @@ function Bar({ name, startedAt }: { name: string; startedAt: Date }) {
           {clock}
         </ThemedText>
       </View>
+      {rest && (
+        <ThemedText type="smallBold" style={[styles.clock, { color: colors.accent }]}>
+          {rest}
+        </ThemedText>
+      )}
       <ThemedText type="smallBold" style={{ color: colors.accent }}>
         ⌃
       </ThemedText>
