@@ -14,18 +14,20 @@ export function SetFieldInput({
   unit,
   value,
   untouched,
-  step,
   integer,
   onChange,
+  onStep,
 }: {
   label: string;
   unit: string;
   /** The value shown: the Set's own value, or its Placeholder while untouched. */
   value: number | null;
   untouched: boolean;
-  step: number;
   integer: boolean;
+  /** A typed value, or null when cleared. */
   onChange: (value: number | null) => void;
+  /** A tap of − (-1) or + (1). */
+  onStep: (sign: 1 | -1) => void;
 }) {
   const colors = useTheme();
   // What the lifter is typing, kept as text so "102." survives until the next digit.
@@ -37,9 +39,9 @@ export function SetFieldInput({
     const parsed = parse(text, integer);
     if (parsed !== undefined) onChange(parsed);
   };
-  const stepBy = (sign: number) => {
+  const stepBy = (sign: 1 | -1) => {
     setDraft(null);
-    onChange(Math.max(0, round((value ?? 0) + sign * step)));
+    onStep(sign);
   };
 
   return (
@@ -84,11 +86,6 @@ function parse(text: string, integer: boolean): number | null | undefined {
   if (trimmed === '') return null;
   if (!(integer ? /^\d+$/ : /^\d+(\.\d*)?$/).test(trimmed)) return undefined;
   return Number(trimmed);
-}
-
-/** Avoids floating-point noise such as 102.49999 after stepping. */
-function round(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 const styles = StyleSheet.create({

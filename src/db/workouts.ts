@@ -4,6 +4,7 @@ import type { ExerciseKind, LoggedSet } from '@/domain/exercise';
 import { newPersonalRecords, type PersonalRecord } from '@/domain/personal-records';
 import { placeholderFor } from '@/domain/placeholder';
 import { structureChanged } from '@/domain/routine-structure';
+import type { Weight } from '@/domain/weight';
 import { defaultWorkoutName } from '@/domain/workout-name';
 
 import type { Database, ExerciseRow, SetRow, WorkoutRow } from './database';
@@ -317,20 +318,29 @@ export function removeSet(db: Database, setId: string): void {
 }
 
 /**
- * Records what the lifter typed into a Set. A typed load is stored in the
- * current Display Unit (ADR 0002); null clears a field so it falls back to Previous.
+ * Records what the lifter typed into a Set. A typed load (a number) is stored in the
+ * current Display Unit; a stepped load (a Weight) keeps its own unit (ADR 0002). null
+ * clears a field so it falls back to Previous.
  */
 export function updateSet(
   db: Database,
   setId: string,
-  typed: { load?: number | null; reps?: number | null; durationSeconds?: number | null; isWarmUp?: boolean },
+  typed: {
+    load?: number | Weight | null;
+    reps?: number | null;
+    durationSeconds?: number | null;
+    isWarmUp?: boolean;
+  },
 ): void {
   db.transaction((tx) => {
     getSet(tx, setId);
     const changes: Partial<SetRow> = {};
-    if (typed.load !== undefined) {
+    if (typeof typed.load === 'number') {
       changes.loadValue = typed.load;
-      changes.loadUnit = typed.load === null ? null : getSettings(tx).displayUnit;
+      changes.loadUnit = getSettings(tx).displayUnit;
+    } else if (typed.load !== undefined) {
+      changes.loadValue = typed.load?.value ?? null;
+      changes.loadUnit = typed.load?.unit ?? null;
     }
     if (typed.reps !== undefined) changes.reps = typed.reps;
     if (typed.durationSeconds !== undefined) changes.durationSeconds = typed.durationSeconds;
@@ -339,9 +349,18 @@ export function updateSet(
   });
 }
 
+/** `now` for an Active Workout; for a finished one, the nearest moment within it. */
+function withinWorkout(workout: WorkoutRow, now: Date): Date {
+  if (workout.finishedAt === null) return now;
+  if (now > workout.finishedAt) return workout.finishedAt;
+  if (now < workout.startedAt) return workout.startedAt;
+  return now;
+}
+
 /**
  * Completes a Set, filling any empty field from Previous exactly (keeping its
- * unit). In the Active Workout this starts the Rest Timer.
+ * unit). In the Active Workout this starts the Rest Timer. A Set completed while
+ * editing a finished Workout is dated within it: `now` held between its start and end.
  */
 export function completeSet(db: Database, setId: string, now: Date): void {
   db.transaction((tx) => {
@@ -354,7 +373,7 @@ export function completeSet(db: Database, setId: string, now: Date): void {
     }
 
     tx.update(schema.sets)
-      .set({ ...columnsOf(valuesFromPerformance(exercise.kind, placeholder)), completedAt: now })
+      .set({ ...columnsOf(valuesFromPerformance(exercise.kind, placeholder)), completedAt: withinWorkout(workout, now) })
       .where(eq(schema.sets.id, setId))
       .run();
 
