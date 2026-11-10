@@ -33,7 +33,8 @@ export default function EditExerciseScreen() {
           text: 'Remove',
           style: 'destructive',
           onPress: () => {
-            if (write((db) => removeExercise(db, exercise.id))) router.back();
+            // Back to the list: the Exercise's own page would be gone, or Archived.
+            if (write((db) => removeExercise(db, exercise.id))) router.dismissTo('/exercises');
           },
         },
       ],

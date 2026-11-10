@@ -17,7 +17,7 @@ export default function ExercisesScreen() {
           <ActionButton label="Archived Exercises" onPress={() => router.push('/exercises/archived')} />
         </View>
       </View>
-      <ExercisePicker onPick={(id) => router.push({ pathname: '/exercises/[id]/edit', params: { id } })} />
+      <ExercisePicker onPick={(id) => router.push({ pathname: '/exercises/[id]', params: { id } })} />
     </Screen>
   );
 }

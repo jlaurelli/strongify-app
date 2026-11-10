@@ -3,12 +3,14 @@ export type RuleViolationCode =
   | 'exerciseNameEmpty'
   | 'exerciseNameTaken'
   | 'exerciseKindLocked'
+  | 'routineNameEmpty'
   | 'activeWorkoutExists'
   | 'workoutNameEmpty'
   | 'workoutNotActive'
   | 'invalidWorkoutTimes'
   | 'setIncomplete'
-  | 'nothingLogged';
+  | 'nothingLogged'
+  | 'invalidBackup';
 
 /** An operation was refused because it would break a rule of the domain. */
 export class RuleViolation extends Error {
