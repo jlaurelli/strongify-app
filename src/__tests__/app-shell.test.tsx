@@ -14,6 +14,9 @@ describe('App shell', () => {
 
   it.each([
     ['/', false],
+    ['/workouts/new', false],
+    ['/workouts/missing', false],
+    ['/workouts/missing/edit', false],
     ['/workout', false],
     ['/workout/routines', false],
     ['/workout/routines/new', false],
@@ -39,6 +42,36 @@ describe('App shell', () => {
     await act(async () => {});
 
     expect(screen).toHavePathname(url);
+    expect(changes()).toEqual(before);
+  });
+
+  it.each(['', '/edit'])('writes nothing when a finished Workout%s is opened by link', async (suffix) => {
+    const db = createSeededTestDatabase();
+    const id = startWorkout(db, { routineId: 'push', now: new Date() });
+    const setId = getWorkout(db, id).exercises[0].sets[0].id;
+    updateSet(db, setId, { load: 100, reps: 5 });
+    completeSet(db, setId, new Date());
+    finishWorkout(db, id, new Date());
+    const changes = () => db.$client.prepare('select total_changes() as n').get();
+    const before = changes();
+
+    await renderApp(db, `/workouts/${id}${suffix}`);
+    await act(async () => {});
+
+    expect(screen.getByRole('header', { name: 'Bench Press (Barbell)' })).toBeOnTheScreen();
+    expect(changes()).toEqual(before);
+  });
+
+  it.each(['', '/edit'])('writes nothing when the Active Workout is opened by link as a past Workout%s', async (suffix) => {
+    const db = createSeededTestDatabase();
+    const id = startWorkout(db, { routineId: 'push', now: new Date() });
+    const changes = () => db.$client.prepare('select total_changes() as n').get();
+    const before = changes();
+
+    await renderApp(db, `/workouts/${id}${suffix}`);
+    await act(async () => {});
+
+    expect(screen.getByText('This Workout is still in progress.')).toBeOnTheScreen();
     expect(changes()).toEqual(before);
   });
 

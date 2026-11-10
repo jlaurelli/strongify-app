@@ -2,7 +2,7 @@ import { useRead } from '@/components/database-provider';
 import type { Database, SetRow } from '@/db/database';
 import { partialPerformance, valuesFromPerformance, valuesOf, type SetValues } from '@/db/set-values';
 import { getSettings } from '@/db/settings';
-import { getActiveWorkout, previousSets, type WorkoutDetail, type WorkoutExerciseDetail } from '@/db/workouts';
+import { findWorkout, getActiveWorkout, previousSets, type WorkoutDetail, type WorkoutExerciseDetail } from '@/db/workouts';
 import type { WeightUnit } from '@/domain/weight';
 import { placeholderFor } from '@/domain/placeholder';
 
@@ -25,9 +25,23 @@ export function useActiveWorkout(): ActiveWorkoutView | null {
   return useRead(readActiveWorkout);
 }
 
+/**
+ * Any Workout, active or finished, worked out the same way for the editor; null if it doesn't
+ * exist. A finished Workout's Previous comes from the Workouts before it.
+ */
+export function useWorkoutView(id: string): ActiveWorkoutView | null {
+  return useRead((db) => {
+    const workout = findWorkout(db, id);
+    return workout && workoutView(db, workout);
+  });
+}
+
 function readActiveWorkout(db: Database): ActiveWorkoutView | null {
   const workout = getActiveWorkout(db);
-  if (!workout) return null;
+  return workout && workoutView(db, workout);
+}
+
+function workoutView(db: Database, workout: WorkoutDetail): ActiveWorkoutView {
   return {
     ...workout,
     displayUnit: getSettings(db).displayUnit,
