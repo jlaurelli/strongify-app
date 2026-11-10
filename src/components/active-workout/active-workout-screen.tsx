@@ -21,13 +21,20 @@ import { SetPager, type PageStep } from './set-pager';
 import { WorkoutDetailsButton } from './workout-details-button';
 
 /**
+ * Edit mode, for a finished Workout: the header shows `subtitle` (such as its date) instead of the
+ * clock, and Done instead of Collapse, Discard and Finish; `details` sits below the header. Completing
+ * a Set in a finished Workout never starts the Rest Timer, so none is shown.
+ */
+export type EditMode = { subtitle: string; details?: ReactNode; onDone: () => void };
+
+/**
  * The Focus layout: one Set at a time. A header with the Workout's name, clock and Finish; a chip
  * per Exercise; the current Set filling the screen; set dots; and one large button.
  *
  * Which Exercise and Set are shown is screen state, keyed by id so it survives Sets and
  * Exercises being added, removed or reordered. A null Set follows the next one still to do.
  */
-export function ActiveWorkoutScreen({ workout }: { workout: ActiveWorkoutView }) {
+export function ActiveWorkoutScreen({ workout, editing }: { workout: ActiveWorkoutView; editing?: EditMode }) {
   const colors = useTheme();
   const act = useAction();
   const collapse = useCollapseActiveWorkout();
@@ -40,7 +47,7 @@ export function ActiveWorkoutScreen({ workout }: { workout: ActiveWorkoutView })
   const insets = useSafeAreaInsets();
 
   // While resting, the Rest Timer covers everything below the header: hidden from screen readers too.
-  const resting = restSecondsLeft(workout.restEndsAt, now) > 0;
+  const resting = !editing && restSecondsLeft(workout.restEndsAt, now) > 0;
   const covered: CoveredByRestTimer = resting
     ? { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' }
     : {};
@@ -56,28 +63,41 @@ export function ActiveWorkoutScreen({ workout }: { workout: ActiveWorkoutView })
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       <View style={styles.header} onLayout={(e) => setHeaderBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Collapse" hitSlop={8} onPress={collapse}>
-          <ThemedText type="smallBold">⌄</ThemedText>
-        </Pressable>
+        {!editing && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Collapse" hitSlop={8} onPress={collapse}>
+            <ThemedText type="smallBold">⌄</ThemedText>
+          </Pressable>
+        )}
         <WorkoutDetailsButton workout={workout} style={styles.headerTitle}>
           <ThemedText type="smallBold" numberOfLines={1}>
             {workout.name}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary" style={styles.clock}>
-            {formatDuration(secondsBetween(workout.startedAt, now))}
+            {editing ? editing.subtitle : formatDuration(secondsBetween(workout.startedAt, now))}
           </ThemedText>
         </WorkoutDetailsButton>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={discard}>
-          <ThemedText type="small" themeColor="textSecondary">
-            Discard
-          </ThemedText>
-        </Pressable>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => finish()}>
-          <ThemedText type="smallBold" style={{ color: colors.success }}>
-            Finish
-          </ThemedText>
-        </Pressable>
+        {editing ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Done editing" hitSlop={8} onPress={editing.onDone}>
+            <ThemedText type="smallBold" style={{ color: colors.success }}>
+              Done
+            </ThemedText>
+          </Pressable>
+        ) : (
+          <>
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={discard}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Discard
+              </ThemedText>
+            </Pressable>
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => finish()}>
+              <ThemedText type="smallBold" style={{ color: colors.success }}>
+                Finish
+              </ThemedText>
+            </Pressable>
+          </>
+        )}
       </View>
+      {editing?.details}
 
       <ScrollView {...covered} horizontal showsHorizontalScrollIndicator={false} style={styles.chipBar} contentContainerStyle={styles.chips}>
         {workout.exercises.map((e, i) => {

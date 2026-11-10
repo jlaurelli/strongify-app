@@ -27,7 +27,7 @@ export function Sheet({
   const colors = useTheme();
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={[styles.sheet, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+      <SafeAreaView testID="sheet" style={[styles.sheet, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
         <View style={styles.header}>
           <ThemedText type="smallBold" accessibilityRole="header" numberOfLines={1} style={styles.title}>
             {title}

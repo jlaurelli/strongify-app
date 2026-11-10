@@ -10,6 +10,7 @@ import {
   completeSet,
   discardWorkout,
   exerciseHistory,
+  findWorkout,
   finishWorkout,
   getActiveWorkout,
   getWorkout,
@@ -292,6 +293,13 @@ describe('editing Workouts', () => {
 });
 
 describe('history', () => {
+  it('finds a Workout by id, or null when there is none', () => {
+    const db = createSeededTestDatabase();
+    const { workoutId } = logBench(db, 1, [[100, 5]]);
+    expect(findWorkout(db, workoutId)).toEqual(getWorkout(db, workoutId));
+    expect(findWorkout(db, 'missing')).toBeNull();
+  });
+
   it('lists finished Workouts newest first, not the Active one', () => {
     const db = createSeededTestDatabase();
     logBench(db, 1, [[100, 5]]);

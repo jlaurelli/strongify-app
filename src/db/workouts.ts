@@ -64,6 +64,12 @@ export function getWorkout(db: Database, id: string): WorkoutDetail {
   };
 }
 
+/** A Workout by id, or null when there is none (for screens opened by link). */
+export function findWorkout(db: Database, id: string): WorkoutDetail | null {
+  const exists = db.select({ id: schema.workouts.id }).from(schema.workouts).where(eq(schema.workouts.id, id)).get();
+  return exists ? getWorkout(db, id) : null;
+}
+
 export function getActiveWorkout(db: Database): WorkoutDetail | null {
   const active = db.select({ id: schema.workouts.id }).from(schema.workouts).where(isNull(schema.workouts.finishedAt)).get();
   return active ? getWorkout(db, active.id) : null;
