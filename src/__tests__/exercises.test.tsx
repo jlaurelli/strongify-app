@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
@@ -93,6 +94,7 @@ describe('Exercises tab', () => {
 
     await search('pull-up');
     await fireEvent.press(screen.getByRole('button', { name: 'Pull-up' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit Exercise' }));
     const form = within(screen.getByTestId('edit-exercise-screen'));
     expect(form.getByLabelText('Name')).toHaveDisplayValue('Pull-up');
     await fireEvent.changeText(form.getByLabelText('Name'), 'Strict Pull-up');
@@ -100,7 +102,8 @@ describe('Exercises tab', () => {
     await fireEvent.press(form.getByRole('button', { name: 'Save' }));
 
     expect(getExercise(db, 'pull-up')).toMatchObject({ name: 'Strict Pull-up', restSeconds: 180, customised: true });
-    expect(screen).toHavePathname('/exercises');
+    expect(screen).toHavePathname('/exercises/pull-up');
+    await act(async () => router.back());
     expect(screen.getByRole('button', { name: 'Strict Pull-up' })).toBeOnTheScreen();
   });
 
@@ -143,6 +146,7 @@ describe('Exercises tab', () => {
 
     await search('farmer');
     await fireEvent.press(screen.getByRole('button', { name: 'Farmer Carry' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit Exercise' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Remove Exercise' }));
     expect(findExercise(db, id)).not.toBeNull();
 

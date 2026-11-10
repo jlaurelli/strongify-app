@@ -1,5 +1,7 @@
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ActionButton } from '@/components/action-button';
 import { useRead } from '@/components/database-provider';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -39,6 +41,7 @@ export default function WorkoutScreen() {
             </ThemedText>
           </Pressable>
         ))}
+        <ActionButton label="Manage Routines" onPress={() => router.push('/workout/routines')} />
       </View>
     </Screen>
   );
