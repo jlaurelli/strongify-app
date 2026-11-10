@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { addSet, completeSet, uncompleteSet } from '@/db/workouts';
+import { addSet, adjustRestTimer, completeSet, stopRestTimer, uncompleteSet } from '@/db/workouts';
 import { formatDuration } from '@/domain/duration';
 import { useAction } from '@/hooks/use-action';
 import type { ActiveWorkoutExercise, ActiveWorkoutView } from '@/hooks/use-active-workout';
@@ -12,6 +12,7 @@ import { useCollapseActiveWorkout, useEndWorkout } from '@/hooks/use-end-workout
 import { secondsBetween, useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 
+import { RestTimer, restSecondsLeft, type CoveredByRestTimer } from './rest-timer';
 import { SetCard } from './set-card';
 import { SetDots } from './set-dots';
 import { SetPager, type PageStep } from './set-pager';
@@ -32,6 +33,14 @@ export function ActiveWorkoutScreen({ workout }: { workout: ActiveWorkoutView })
 
   const [exerciseId, setExerciseId] = useState<string | null>(null);
   const [selectedSetId, setSelectedSetId] = useState<string | null>(null);
+  const [headerBottom, setHeaderBottom] = useState(0);
+  const insets = useSafeAreaInsets();
+
+  // While resting, the Rest Timer covers everything below the header: hidden from screen readers too.
+  const resting = restSecondsLeft(workout.restEndsAt, now) > 0;
+  const covered: CoveredByRestTimer = resting
+    ? { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' }
+    : {};
 
   const exerciseIndex = Math.max(0, workout.exercises.findIndex((e) => e.id === exerciseId));
   const entry: ActiveWorkoutExercise | undefined = workout.exercises[exerciseIndex];
@@ -43,7 +52,7 @@ export function ActiveWorkoutScreen({ workout }: { workout: ActiveWorkoutView })
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-      <View style={styles.header}>
+      <View style={styles.header} onLayout={(e) => setHeaderBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
         <Pressable accessibilityRole="button" accessibilityLabel="Collapse" hitSlop={8} onPress={collapse}>
           <ThemedText type="smallBold">⌄</ThemedText>
         </Pressable>
@@ -67,7 +76,7 @@ export function ActiveWorkoutScreen({ workout }: { workout: ActiveWorkoutView })
         </Pressable>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipBar} contentContainerStyle={styles.chips}>
+      <ScrollView {...covered} horizontal showsHorizontalScrollIndicator={false} style={styles.chipBar} contentContainerStyle={styles.chips}>
         {workout.exercises.map((e, i) => {
           const done = e.sets.filter((s) => s.completedAt !== null).length;
           const current = i === exerciseIndex;
@@ -92,6 +101,7 @@ export function ActiveWorkoutScreen({ workout }: { workout: ActiveWorkoutView })
 
       {entry ? (
         <ExerciseFocus
+          {...covered}
           key={entry.id}
           entry={entry}
           displayUnit={workout.displayUnit}
@@ -113,9 +123,21 @@ export function ActiveWorkoutScreen({ workout }: { workout: ActiveWorkoutView })
           }
         />
       ) : (
-        <View style={styles.body}>
+        <View {...covered} style={styles.body}>
           <ThemedText themeColor="textSecondary">This Workout has no Exercises yet.</ThemedText>
         </View>
+      )}
+
+      {resting && workout.restEndsAt && (
+        <RestTimer
+          style={{ top: headerBottom, bottom: insets.bottom }}
+          workout={workout}
+          restEndsAt={workout.restEndsAt}
+          now={now}
+          currentExerciseIndex={exerciseIndex}
+          onAdjust={(deltaSeconds) => act((db) => adjustRestTimer(db, workout.id, deltaSeconds, new Date()))}
+          onSkip={() => act((db) => stopRestTimer(db, workout.id))}
+        />
       )}
     </SafeAreaView>
   );
@@ -131,7 +153,8 @@ function ExerciseFocus({
   onUncomplete,
   onAddSet,
   onNextExercise,
-}: {
+  ...covered
+}: CoveredByRestTimer & {
   entry: ActiveWorkoutExercise;
   displayUnit: ActiveWorkoutView['displayUnit'];
   selectedSetId: string | null;
@@ -156,7 +179,7 @@ function ExerciseFocus({
   const go = (step: PageStep) => onSelectSet(sets[page + step]?.id ?? null);
 
   return (
-    <View style={styles.body}>
+    <View {...covered} style={styles.body}>
       <ThemedText type="subtitle" accessibilityRole="header" style={styles.exerciseName}>
         {entry.exercise.name}
       </ThemedText>

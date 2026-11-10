@@ -36,6 +36,12 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+/** Completes the Set on screen and skips the Rest Timer that starts, back to the next Set. */
+async function completeSetAndSkipRest() {
+  await fireEvent.press(screen.getByRole('button', { name: 'Complete Set' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Skip Rest' }));
+}
+
 function benchSets(db: Database) {
   return getActiveWorkout(db)!.exercises[0].sets;
 }
@@ -125,6 +131,7 @@ describe('Active Workout bar', () => {
     await renderApp(db, '/');
     await fireEvent.press(screen.getByRole('button', { name: /^Active Workout: Push/ }));
 
+    await fireEvent.press(screen.getByRole('button', { name: 'Skip Rest' }));
     expect(screen.getByRole('tab', { name: 'Bench Press (Barbell), 1 of 3 Sets done' })).toBeOnTheScreen();
     expect(screen.getByText('Set 2 of 3')).toBeOnTheScreen();
   });
@@ -192,7 +199,7 @@ describe('Logging Sets', () => {
     expect(screen.getByLabelText('Weight')).toHaveProp('placeholder', '100');
     expect(screen.getByLabelText('Reps')).toHaveProp('placeholder', '5');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Complete Set' }));
+    await completeSetAndSkipRest();
 
     expect(benchSets(db)[0]).toMatchObject({ loadValue: 100, loadUnit: 'kg', reps: 5 });
     expect(benchSets(db)[0].completedAt).not.toBeNull();
@@ -210,8 +217,8 @@ describe('Logging Sets', () => {
     expect(screen.getByLabelText('Weight')).toHaveProp('placeholder', '220');
 
     await fireEvent.changeText(screen.getByLabelText('Weight'), '225');
-    await fireEvent.press(screen.getByRole('button', { name: 'Complete Set' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Complete Set' }));
+    await completeSetAndSkipRest();
+    await completeSetAndSkipRest();
 
     expect(benchSets(db)[0]).toMatchObject({ loadValue: 225, loadUnit: 'lb', reps: 5 });
     expect(benchSets(db)[1]).toMatchObject({ loadValue: 100, loadUnit: 'kg', reps: 5 });
@@ -253,7 +260,7 @@ describe('Logging Sets', () => {
     expect(benchSets(db)[0].isWarmUp).toBe(true);
     expect(screen.getByText('Warm-up Set of 3')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Complete Set' }));
+    await completeSetAndSkipRest();
     await fireEvent.press(screen.getByRole('button', { name: 'Warm-up Set 1, done' }));
     expect(screen.getByText('✓ Logged')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Undo ✓' }));
@@ -277,11 +284,11 @@ describe('Logging Sets', () => {
     expect(screen.getByText('Set 3 of 3')).toBeOnTheScreen();
 
     // Completing moves to the next Set still to do: Set 1, then Set 2.
-    await fireEvent.press(screen.getByRole('button', { name: 'Complete Set' }));
+    await completeSetAndSkipRest();
     expect(screen.getByText('Set 1 of 3')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Complete Set' }));
+    await completeSetAndSkipRest();
     expect(screen.getByText('Set 2 of 3')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Complete Set' }));
+    await completeSetAndSkipRest();
     expect(screen.getByText('All Sets done')).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Bench Press (Barbell), 3 of 3 Sets done' })).toBeSelected();
 
