@@ -225,6 +225,9 @@ export function updateWorkout(
     if (finishedAt !== null && finishedAt < startedAt) {
       throw new RuleViolation('invalidWorkoutTimes', 'A Workout cannot finish before it starts');
     }
+    if (patch.name !== undefined && patch.name.trim() === '') {
+      throw new RuleViolation('workoutNameEmpty', 'A Workout needs a name');
+    }
     tx.update(schema.workouts)
       .set({ ...patch, name: patch.name?.trim() })
       .where(eq(schema.workouts.id, workoutId))

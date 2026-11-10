@@ -8,6 +8,7 @@ export const RULE_VIOLATION_MESSAGES: Record<RuleViolationCode, string> = {
   exerciseKindLocked: "This Exercise is used in a Routine or Workout, so its Exercise Kind can't change.",
   routineNameEmpty: 'Give the Routine a name.',
   activeWorkoutExists: 'A Workout is already in progress. Finish or discard it first.',
+  workoutNameEmpty: 'Give the Workout a name.',
   workoutNotActive: 'This Workout has already ended.',
   invalidWorkoutTimes: 'A Workout must end after it starts.',
   setIncomplete: 'Fill in this Set before completing it.',
