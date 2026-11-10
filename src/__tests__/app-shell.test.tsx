@@ -1,7 +1,7 @@
 import { act, screen } from 'expo-router/testing-library';
 
 import { createSeededTestDatabase } from '@/db/testing/test-database';
-import { startWorkout } from '@/db/workouts';
+import { completeSet, finishWorkout, getWorkout, startWorkout, updateSet } from '@/db/workouts';
 import { renderApp } from '@/testing/render-app';
 
 describe('App shell', () => {
@@ -39,6 +39,23 @@ describe('App shell', () => {
     await act(async () => {});
 
     expect(screen).toHavePathname(url);
+    expect(changes()).toEqual(before);
+  });
+
+  it('writes nothing when a Workout summary is opened by link, even when it would offer a Routine update', async () => {
+    const db = createSeededTestDatabase();
+    const id = startWorkout(db, { routineId: 'push', now: new Date() });
+    const setId = getWorkout(db, id).exercises[0].sets[0].id;
+    updateSet(db, setId, { load: 100, reps: 5 });
+    completeSet(db, setId, new Date());
+    finishWorkout(db, id, new Date());
+    const changes = () => db.$client.prepare('select total_changes() as n').get();
+    const before = changes();
+
+    await renderApp(db, `/workout-summary/${id}`);
+    await act(async () => {});
+
+    expect(screen.getByText('Update Push with these changes?')).toBeOnTheScreen();
     expect(changes()).toEqual(before);
   });
 });
