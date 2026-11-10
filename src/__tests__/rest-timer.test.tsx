@@ -1,7 +1,10 @@
 import { act, fireEvent, screen } from 'expo-router/testing-library';
+import * as DocumentPicker from 'expo-document-picker';
+import { File } from 'expo-file-system';
 import * as Notifications from 'expo-notifications';
 import { Alert } from 'react-native';
 
+import { exportBackup } from '@/db/backup';
 import { updateExercise } from '@/db/exercises';
 import { createSeededTestDatabase } from '@/db/testing/test-database';
 import { completeSet, getActiveWorkout, getWorkout, startWorkout, updateSet } from '@/db/workouts';
@@ -154,12 +157,12 @@ describe('Rest Timer', () => {
   });
 
   it('cancels the notification when the Workout is finished', async () => {
-    await startPushAndCompleteFirstSet();
+    const db = await startPushAndCompleteFirstSet();
     expect(await scheduledTimes()).toHaveLength(1);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Finish' }));
 
-    expect(getActiveWorkout(createSeededTestDatabase())).toBeNull();
+    expect(getActiveWorkout(db)).toBeNull();
     expect(await scheduledTimes()).toEqual([]);
   });
 
@@ -262,5 +265,58 @@ describe('Rest Timer on launch', () => {
     await renderApp(db, '/');
 
     expect(await scheduledTimes()).toEqual([]);
+  });
+});
+
+describe('Rest Timer after a JSON import', () => {
+  beforeEach(() => jest.useRealTimers());
+
+  /** A Workout in progress, resting until `restSeconds` from now. */
+  function resting(db = createSeededTestDatabase(), restSeconds = 180) {
+    const id = startWorkout(db, { routineId: 'push', now: new Date() });
+    const [set] = getWorkout(db, id).exercises[0].sets;
+    updateSet(db, set.id, { load: 100 });
+    completeSet(db, set.id, new Date(Date.now() + (restSeconds - 180) * 1000));
+    return db;
+  }
+
+  /** Imports `backup` from Settings, confirming the replacement. */
+  async function importBackup(backup: ReturnType<typeof exportBackup>) {
+    const uri = 'file:///cache/DocumentPicker/backup.json';
+    const file = new File(uri);
+    file.create();
+    file.writeSync(JSON.stringify(backup));
+    jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri, name: 'backup.json', lastModified: 0 }],
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Import backup' }));
+    await act(async () => {});
+    const replace = jest.mocked(Alert.alert).mock.lastCall?.[2]?.find((b) => b.text === 'Replace');
+    await act(async () => replace?.onPress?.());
+    expect(Alert.alert).toHaveBeenLastCalledWith('Backup imported', expect.any(String));
+  }
+
+  it('cancels the notification when the backup has no rest running', async () => {
+    const db = resting();
+    await renderApp(db, '/settings');
+    expect(await scheduledTimes()).toHaveLength(1);
+
+    await importBackup(exportBackup(createSeededTestDatabase(), new Date()));
+
+    expect(getActiveWorkout(db)).toBeNull();
+    expect(await scheduledTimes()).toEqual([]);
+  });
+
+  it("schedules the notification for the backup's rest end time", async () => {
+    const db = resting();
+    const other = resting(createSeededTestDatabase(), 90);
+    await renderApp(db, '/settings');
+
+    await importBackup(exportBackup(other, new Date()));
+
+    const restEndsAt = getActiveWorkout(db)?.restEndsAt;
+    expect(restEndsAt).toEqual(getActiveWorkout(other)?.restEndsAt);
+    expect(await scheduledTimes()).toEqual([restEndsAt]);
   });
 });
