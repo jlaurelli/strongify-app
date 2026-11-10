@@ -8,8 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { workoutDateText } from '@/components/workout-date-text';
 import { Spacing } from '@/constants/theme';
 import { listWorkouts, workoutRecords } from '@/db/workouts';
-import { formatWorkoutDuration } from '@/domain/duration';
-import { secondsBetween } from '@/hooks/use-now';
+import { formatWorkoutDuration, secondsBetween } from '@/domain/duration';
 import { useTheme } from '@/hooks/use-theme';
 
 type ListedWorkout = ReturnType<typeof listWorkouts>[number];

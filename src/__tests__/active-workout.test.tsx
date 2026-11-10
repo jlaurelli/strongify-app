@@ -239,6 +239,33 @@ describe('Logging Sets', () => {
     expect(benchSets(db)[0]).toMatchObject({ loadValue: 102.5, loadUnit: 'kg', reps: 4, completedAt: null });
   });
 
+  it('steps an entered weight in its own unit, without converting or rounding it', async () => {
+    const db = createSeededTestDatabase();
+    updateSettings(db, { displayUnit: 'lb' });
+    const id = startWorkout(db, { routineId: 'push', now: new Date() });
+    updateSet(db, getWorkout(db, id).exercises[0].sets[0].id, { load: 225, reps: 5 });
+    updateSettings(db, { displayUnit: 'kg' });
+    await renderApp(db, '/active-workout');
+
+    expect(screen.getByLabelText('Weight')).toHaveProp('placeholder', '102');
+    await fireEvent.press(screen.getByRole('button', { name: 'Increase Weight' }));
+
+    expect(benchSets(db)[0]).toMatchObject({ loadValue: 230, loadUnit: 'lb' });
+    expect(screen.getByLabelText('Weight')).toHaveProp('value', '104.5');
+  });
+
+  it('steps a weight from a Placeholder in another unit by that unit’s step', async () => {
+    const db = createSeededTestDatabase();
+    loggedPushLastWeek(db, 100, 5);
+    updateSettings(db, { displayUnit: 'lb' });
+    await renderApp(db, '/workout');
+    await fireEvent.press(screen.getByRole('button', { name: 'Start Push' }));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Increase Weight' }));
+
+    expect(benchSets(db)[0]).toMatchObject({ loadValue: 102.5, loadUnit: 'kg' });
+  });
+
   it('shows a message instead of completing a Set with a missing value and no Placeholder', async () => {
     const alert = jest.spyOn(Alert, 'alert');
     const db = createSeededTestDatabase();
@@ -260,7 +287,7 @@ describe('Logging Sets', () => {
 
     await fireEvent.press(screen.getByRole('switch', { name: 'Warm-up Set' }));
     expect(benchSets(db)[0].isWarmUp).toBe(true);
-    expect(screen.getByText('Warm-up Set of 3')).toBeOnTheScreen();
+    expect(screen.getByText('Warm-up Set')).toBeOnTheScreen();
 
     await completeSetAndSkipRest();
     await fireEvent.press(screen.getByRole('button', { name: 'Warm-up Set 1, done' }));
@@ -270,10 +297,44 @@ describe('Logging Sets', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Add Set' }));
     expect(benchSets(db)).toHaveLength(4);
-    expect(screen.getByText('Set 4 of 4')).toBeOnTheScreen();
+    expect(screen.getByText('Set 3 of 3')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Remove Set' }));
     expect(benchSets(db)).toHaveLength(3);
+  });
+
+  it('removes an incomplete Set at once, and a completed one only after confirmation', async () => {
+    const db = createSeededTestDatabase();
+    loggedPushLastWeek(db, 100, 5);
+    await renderApp(db, '/workout');
+    await fireEvent.press(screen.getByRole('button', { name: 'Start Push' }));
+
+    await completeSetAndSkipRest();
+    await fireEvent.press(screen.getByRole('button', { name: 'Set 1, done' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove Set' }));
+    expect(Alert.alert).toHaveBeenLastCalledWith('Remove this Set?', expect.any(String), expect.any(Array));
+    await pressAlertButton('Cancel');
+    expect(benchSets(db)).toHaveLength(3);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove Set' }));
+    await pressAlertButton('Remove Set');
+    expect(benchSets(db)).toHaveLength(2);
+    expect(benchSets(db).every((set) => set.completedAt === null)).toBe(true);
+  });
+
+  it('numbers Sets among the Sets that are not Warm-up Sets, as the Workout detail does', async () => {
+    const db = createSeededTestDatabase();
+    loggedPushLastWeek(db, 100, 5);
+    await renderApp(db, '/workout');
+    await fireEvent.press(screen.getByRole('button', { name: 'Start Push' }));
+
+    await fireEvent.press(screen.getByRole('switch', { name: 'Warm-up Set' }));
+    expect(screen.getByText('Warm-up Set')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Set 1' }));
+    expect(screen.getByText('Set 1 of 2')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Set 2' }));
+    expect(screen.getByText('Set 2 of 2')).toBeOnTheScreen();
   });
 
   it('moves between Sets and Exercises', async () => {

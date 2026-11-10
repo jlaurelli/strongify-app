@@ -5,8 +5,8 @@ import { useRead } from '@/components/database-provider';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { getActiveWorkout } from '@/db/workouts';
-import { formatDuration } from '@/domain/duration';
-import { secondsBetween, useNow } from '@/hooks/use-now';
+import { formatDuration, secondsBetween } from '@/domain/duration';
+import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 
 import { restSecondsLeft } from './rest-timer';

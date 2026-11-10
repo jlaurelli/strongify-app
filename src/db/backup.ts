@@ -98,7 +98,7 @@ function exportExercises(db: Database): BackupExercise[] {
 }
 
 function exportRoutines(db: Database): BackupRoutine[] {
-  const entries = db.select().from(schema.routineExercises).orderBy(asc(schema.routineExercises.position)).all();
+  const routineExercises = db.select().from(schema.routineExercises).orderBy(asc(schema.routineExercises.position)).all();
   const targets = db.select().from(schema.targetSets).orderBy(asc(schema.targetSets.position)).all();
 
   return db
@@ -113,17 +113,17 @@ function exportRoutines(db: Database): BackupRoutine[] {
       customised: r.customised,
       archived: r.archived,
       createdAt: r.createdAt.toISOString(),
-      exercises: entries
-        .filter((entry) => entry.routineId === r.id)
-        .map((entry) => ({
-          exerciseId: entry.exerciseId,
-          targetSets: targets.filter((t) => t.routineExerciseId === entry.id).map(valuesOf),
+      exercises: routineExercises
+        .filter((routineExercise) => routineExercise.routineId === r.id)
+        .map((routineExercise) => ({
+          exerciseId: routineExercise.exerciseId,
+          targetSets: targets.filter((t) => t.routineExerciseId === routineExercise.id).map(valuesOf),
         })),
     }));
 }
 
 function exportWorkouts(db: Database): BackupWorkout[] {
-  const entries = db.select().from(schema.workoutExercises).orderBy(asc(schema.workoutExercises.position)).all();
+  const workoutExercises = db.select().from(schema.workoutExercises).orderBy(asc(schema.workoutExercises.position)).all();
   const setRows = db.select().from(schema.sets).orderBy(asc(schema.sets.position)).all();
 
   return db
@@ -139,13 +139,13 @@ function exportWorkouts(db: Database): BackupWorkout[] {
       finishedAt: iso(w.finishedAt),
       notes: w.notes,
       restEndsAt: iso(w.restEndsAt),
-      exercises: entries
-        .filter((entry) => entry.workoutId === w.id)
-        .map((entry) => ({
-          exerciseId: entry.exerciseId,
-          notes: entry.notes,
+      exercises: workoutExercises
+        .filter((workoutExercise) => workoutExercise.workoutId === w.id)
+        .map((workoutExercise) => ({
+          exerciseId: workoutExercise.exerciseId,
+          notes: workoutExercise.notes,
           sets: setRows
-            .filter((s) => s.workoutExerciseId === entry.id)
+            .filter((s) => s.workoutExerciseId === workoutExercise.id)
             .map((s) => ({ ...valuesOf(s), isWarmUp: s.isWarmUp, completedAt: iso(s.completedAt) })),
         })),
     }));

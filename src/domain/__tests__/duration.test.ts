@@ -1,4 +1,16 @@
-import { formatDuration, formatWorkoutDuration } from '../duration';
+import { formatDuration, formatWorkoutDuration, secondsBetween } from '../duration';
+
+describe('secondsBetween', () => {
+  const start = new Date(2026, 10, 10, 18, 0, 0);
+
+  it('counts whole seconds, rounding down', () => {
+    expect(secondsBetween(start, new Date(start.getTime() + 90_900))).toBe(90);
+  });
+
+  it('is never negative', () => {
+    expect(secondsBetween(start, new Date(start.getTime() - 5_000))).toBe(0);
+  });
+});
 
 describe('formatDuration', () => {
   it.each([

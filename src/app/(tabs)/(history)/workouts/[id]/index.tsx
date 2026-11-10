@@ -11,12 +11,12 @@ import { ThemedText } from '@/components/themed-text';
 import { workoutDateText, workoutTimeText } from '@/components/workout-date-text';
 import { Spacing } from '@/constants/theme';
 import type { Database } from '@/db/database';
-import { loggedSetOf } from '@/db/set-values';
+import { loggedSetOf, valuesFromPerformance } from '@/db/set-values';
 import { getSettings } from '@/db/settings';
 import { deleteWorkout, findWorkout, workoutRecords } from '@/db/workouts';
-import { formatWorkoutDuration } from '@/domain/duration';
+import { formatWorkoutDuration, secondsBetween } from '@/domain/duration';
+import { setNumbers } from '@/domain/set-number';
 import { useAction } from '@/hooks/use-action';
-import { secondsBetween } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 
 /** A finished Workout as logged, in the Display Unit. Opening it only reads; edits and deleting are taps. */
@@ -58,27 +58,28 @@ export default function WorkoutDetailScreen() {
         />
       </View>
 
-      {workout.exercises.map((entry, i) => {
-        const sets = entry.sets.map((set) => loggedSetOf(entry.exercise.kind, set)).filter((set) => set !== null);
+      {workout.exercises.map((workoutExercise, i) => {
+        const sets = workoutExercise.sets.map((set) => loggedSetOf(workoutExercise.exercise.kind, set)).filter((set) => set !== null);
+        const numbers = setNumbers(sets);
         return (
           <View
-            key={entry.id}
+            key={workoutExercise.id}
             testID={`workout-exercise-${i}`}
             style={[styles.exercise, { backgroundColor: colors.backgroundElement }]}>
             <ThemedText type="smallBold" accessibilityRole="header">
-              {entry.exercise.name}
+              {workoutExercise.exercise.name}
             </ThemedText>
-            {entry.notes && (
+            {workoutExercise.notes && (
               <ThemedText type="small" themeColor="textSecondary">
-                {entry.notes}
+                {workoutExercise.notes}
               </ThemedText>
             )}
             {sets.map((set, s) => (
               <View key={s} style={styles.set}>
                 <ThemedText type="small" themeColor={set.isWarmUp ? 'warmUp' : 'textSecondary'} style={styles.setLabel}>
-                  {set.isWarmUp ? 'W' : String(sets.slice(0, s + 1).filter((x) => !x.isWarmUp).length)}
+                  {set.isWarmUp ? 'W' : String(numbers[s])}
                 </ThemedText>
-                <ThemedText>{setText(entry.exercise.kind, set, displayUnit)}</ThemedText>
+                <ThemedText>{setText(workoutExercise.exercise.kind, valuesFromPerformance(workoutExercise.exercise.kind, set), displayUnit)}</ThemedText>
               </View>
             ))}
           </View>

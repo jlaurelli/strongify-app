@@ -45,12 +45,12 @@ function workoutView(db: Database, workout: WorkoutDetail): ActiveWorkoutView {
   return {
     ...workout,
     displayUnit: getSettings(db).displayUnit,
-    exercises: workout.exercises.map((entry) => {
-      const previous = previousSets(db, entry.id);
-      const { kind } = entry.exercise;
+    exercises: workout.exercises.map((workoutExercise) => {
+      const previous = previousSets(db, workoutExercise.id);
+      const { kind } = workoutExercise.exercise;
       return {
-        ...entry,
-        sets: entry.sets.map((set) => {
+        ...workoutExercise,
+        sets: workoutExercise.sets.map((set) => {
           const last = previous[set.position] ?? null;
           const placeholder = placeholderFor(partialPerformance(kind, valuesOf(set)), last ?? undefined);
           return {

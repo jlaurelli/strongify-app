@@ -40,13 +40,13 @@ function databaseWithHistory() {
 
   const workoutId = logPastWorkout(db, { name: 'Bench day', routineId: 'push', startedAt: at(2, 9), finishedAt: at(2, 10) });
   updateWorkout(db, workoutId, { notes: 'Felt strong' });
-  const entryId = addExerciseToWorkout(db, workoutId, 'bench-press-barbell');
-  setWorkoutExerciseNotes(db, entryId, 'Seat 4');
+  const workoutExerciseId = addExerciseToWorkout(db, workoutId, 'bench-press-barbell');
+  setWorkoutExerciseNotes(db, workoutExerciseId, 'Seat 4');
   const firstSetId = getWorkout(db, workoutId).exercises[0].sets[0].id;
   updateSettings(db, { displayUnit: 'lb' });
   updateSet(db, firstSetId, { load: 135, reps: 10, isWarmUp: true });
   completeSet(db, firstSetId, at(2, 9, 5));
-  const secondSetId = addSet(db, entryId);
+  const secondSetId = addSet(db, workoutExerciseId);
   updateSet(db, secondSetId, { load: 227.5, reps: 5 });
   completeSet(db, secondSetId, at(2, 9, 10));
 
@@ -147,6 +147,37 @@ describe('JSON import', () => {
         /exercises\[1\]\.name/,
       ],
       ['an empty Exercise name', (db) => editedBackup(db, (b) => (b.exercises[0].name = '  ')), /exercises\[0\]\.name/],
+      ['an empty Workout name', (db) => editedBackup(db, (b) => (b.workouts[0].name = ' ')), /workouts\[0\]\.name/],
+      ['an empty Routine name', (db) => editedBackup(db, (b) => (b.routines[0].name = '')), /routines\[0\]\.name/],
+      [
+        'a Rest Timer on a finished Workout',
+        (db) => editedBackup(db, (b) => (b.workouts[0].restEndsAt = '2026-11-02T09:03:00.000Z')),
+        /workouts\[0\]\.restEndsAt/,
+      ],
+      [
+        'a completed weight × reps Set without reps',
+        (db) => editedBackup(db, (b) => (b.workouts[0].exercises[0].sets[0].reps = null)),
+        /workouts\[0\]\.exercises\[0\]\.sets\[0\]/,
+      ],
+      [
+        'a completed bodyweight × reps Set with a load',
+        (db) => editedBackup(db, (b) => (b.workouts[0].exercises[0].exerciseId = 'dip')),
+        /workouts\[0\]\.exercises\[0\]\.sets\[0\]/,
+      ],
+      [
+        'a completed duration Set with a load and no duration',
+        (db) => editedBackup(db, (b) => (b.workouts[0].exercises[0].exerciseId = 'plank')),
+        /workouts\[0\]\.exercises\[0\]\.sets\[0\]/,
+      ],
+      [
+        'a completed weighted bodyweight Set without its Added Load',
+        (db) =>
+          editedBackup(db, (b) => {
+            b.workouts[0].exercises[0].exerciseId = 'dip-weighted';
+            b.workouts[0].exercises[0].sets[0].load = null;
+          }),
+        /workouts\[0\]\.exercises\[0\]\.sets\[0\]/,
+      ],
       ['two Active Workouts', (db) => editedBackup(db, (b) => (b.workouts[0].finishedAt = null)), /Active Workout/],
       [
         'a Workout that finishes before it starts',

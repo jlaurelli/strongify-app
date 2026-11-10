@@ -3,8 +3,8 @@ import { Alert } from 'react-native';
 
 import { useWrite } from '@/components/database-provider';
 import { RULE_VIOLATION_MESSAGES } from '@/components/rule-violation-message';
-import { RuleViolation } from '@/db/errors';
 import { discardWorkout, finishWorkout, type FinishResult } from '@/db/workouts';
+import { useAction } from '@/hooks/use-action';
 
 /** Closes the Active Workout screen, back to whichever tab it was opened from. */
 export function useCollapseActiveWorkout(): () => void {
@@ -23,6 +23,7 @@ export function useEndWorkout(workout: { id: string; name: string }): {
   discard: () => void;
 } {
   const write = useWrite();
+  const act = useAction();
   const router = useRouter();
   const collapse = useCollapseActiveWorkout();
 
@@ -38,21 +39,14 @@ export function useEndWorkout(workout: { id: string; name: string }): {
     ]);
 
   const finish = (onFinished?: (result: FinishResult) => void) => {
-    let result: FinishResult;
-    try {
-      result = write((db) => finishWorkout(db, workout.id, new Date()));
-    } catch (error) {
-      if (!(error instanceof RuleViolation)) throw error;
-      if (error.code === 'nothingLogged') {
+    const result = act((db) => finishWorkout(db, workout.id, new Date()), {
+      nothingLogged: () =>
         Alert.alert('Nothing logged yet', RULE_VIOLATION_MESSAGES.nothingLogged, [
           { text: 'Keep logging', style: 'cancel' },
           { text: 'Discard Workout', style: 'destructive', onPress: discardNow },
-        ]);
-      } else {
-        Alert.alert("Can't do that", RULE_VIOLATION_MESSAGES[error.code]);
-      }
-      return;
-    }
+        ]),
+    });
+    if (result === undefined) return;
     router.replace({ pathname: '/workout-summary/[id]', params: { id: workout.id } });
     onFinished?.(result);
   };

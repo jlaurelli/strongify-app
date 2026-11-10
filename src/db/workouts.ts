@@ -4,6 +4,7 @@ import type { ExerciseKind, LoggedSet } from '@/domain/exercise';
 import { newPersonalRecords, type PersonalRecord } from '@/domain/personal-records';
 import { placeholderFor } from '@/domain/placeholder';
 import { structureChanged } from '@/domain/routine-structure';
+import type { Weight } from '@/domain/weight';
 import { defaultWorkoutName } from '@/domain/workout-name';
 
 import type { Database, ExerciseRow, SetRow, WorkoutRow } from './database';
@@ -32,21 +33,21 @@ export function getWorkout(db: Database, id: string): WorkoutDetail {
   const workout = db.select().from(schema.workouts).where(eq(schema.workouts.id, id)).get();
   if (!workout) throw notFound('Workout', id);
 
-  const entries = db
-    .select({ entry: schema.workoutExercises, exercise: schema.exercises })
+  const workoutExercises = db
+    .select({ workoutExercise: schema.workoutExercises, exercise: schema.exercises })
     .from(schema.workoutExercises)
     .innerJoin(schema.exercises, eq(schema.workoutExercises.exerciseId, schema.exercises.id))
     .where(eq(schema.workoutExercises.workoutId, id))
     .orderBy(asc(schema.workoutExercises.position))
     .all();
-  const setRows = entries.length
+  const setRows = workoutExercises.length
     ? db
         .select()
         .from(schema.sets)
         .where(
           inArray(
             schema.sets.workoutExerciseId,
-            entries.map(({ entry }) => entry.id),
+            workoutExercises.map(({ workoutExercise }) => workoutExercise.id),
           ),
         )
         .orderBy(asc(schema.sets.position))
@@ -55,11 +56,11 @@ export function getWorkout(db: Database, id: string): WorkoutDetail {
 
   return {
     ...workout,
-    exercises: entries.map(({ entry, exercise }) => ({
-      id: entry.id,
+    exercises: workoutExercises.map(({ workoutExercise, exercise }) => ({
+      id: workoutExercise.id,
       exercise,
-      notes: entry.notes,
-      sets: setRows.filter((s) => s.workoutExerciseId === entry.id),
+      notes: workoutExercise.notes,
+      sets: setRows.filter((s) => s.workoutExerciseId === workoutExercise.id),
     })),
   };
 }
@@ -104,9 +105,9 @@ export function exerciseHistory(
   for (const { workout, set } of rows) {
     const logged = loggedSetOf(exercise.kind, set);
     if (!logged) continue;
-    const entry = byWorkout.get(workout.id) ?? { workoutId: workout.id, name: workout.name, startedAt: workout.startedAt, sets: [] };
-    entry.sets.push(logged);
-    byWorkout.set(workout.id, entry);
+    const group = byWorkout.get(workout.id) ?? { workoutId: workout.id, name: workout.name, startedAt: workout.startedAt, sets: [] };
+    group.sets.push(logged);
+    byWorkout.set(workout.id, group);
   }
   return [...byWorkout.values()];
 }
@@ -207,6 +208,21 @@ export function discardWorkout(db: Database, workoutId: string): void {
     const workout = getWorkout(tx, workoutId);
     if (workout.finishedAt !== null) throw new RuleViolation('workoutNotActive', 'Only the Active Workout can be discarded');
     tx.delete(schema.workouts).where(eq(schema.workouts.id, workoutId)).run();
+  });
+}
+
+/**
+ * Discards the Active Workout and starts a new one in a single transaction, so a refused
+ * start (an unknown Routine, say) keeps the Active Workout. Returns the new Workout's id.
+ */
+export function discardAndStartWorkout(
+  db: Database,
+  activeWorkoutId: string,
+  input: { routineId?: string; now: Date },
+): string {
+  return db.transaction((tx) => {
+    discardWorkout(tx, activeWorkoutId);
+    return startWorkout(tx, input);
   });
 }
 
@@ -317,20 +333,29 @@ export function removeSet(db: Database, setId: string): void {
 }
 
 /**
- * Records what the lifter typed into a Set. A typed load is stored in the
- * current Display Unit (ADR 0002); null clears a field so it falls back to Previous.
+ * Records what the lifter typed into a Set. A typed load (a number) is stored in the
+ * current Display Unit; a stepped load (a Weight) keeps its own unit (ADR 0002). null
+ * clears a field so it falls back to Previous.
  */
 export function updateSet(
   db: Database,
   setId: string,
-  typed: { load?: number | null; reps?: number | null; durationSeconds?: number | null; isWarmUp?: boolean },
+  typed: {
+    load?: number | Weight | null;
+    reps?: number | null;
+    durationSeconds?: number | null;
+    isWarmUp?: boolean;
+  },
 ): void {
   db.transaction((tx) => {
     getSet(tx, setId);
     const changes: Partial<SetRow> = {};
-    if (typed.load !== undefined) {
+    if (typeof typed.load === 'number') {
       changes.loadValue = typed.load;
-      changes.loadUnit = typed.load === null ? null : getSettings(tx).displayUnit;
+      changes.loadUnit = getSettings(tx).displayUnit;
+    } else if (typed.load !== undefined) {
+      changes.loadValue = typed.load?.value ?? null;
+      changes.loadUnit = typed.load?.unit ?? null;
     }
     if (typed.reps !== undefined) changes.reps = typed.reps;
     if (typed.durationSeconds !== undefined) changes.durationSeconds = typed.durationSeconds;
@@ -339,9 +364,18 @@ export function updateSet(
   });
 }
 
+/** `now` for an Active Workout; for a finished one, the nearest moment within it. */
+function withinWorkout(workout: WorkoutRow, now: Date): Date {
+  if (workout.finishedAt === null) return now;
+  if (now > workout.finishedAt) return workout.finishedAt;
+  if (now < workout.startedAt) return workout.startedAt;
+  return now;
+}
+
 /**
  * Completes a Set, filling any empty field from Previous exactly (keeping its
- * unit). In the Active Workout this starts the Rest Timer.
+ * unit). In the Active Workout this starts the Rest Timer. A Set completed while
+ * editing a finished Workout is dated within it: `now` held between its start and end.
  */
 export function completeSet(db: Database, setId: string, now: Date): void {
   db.transaction((tx) => {
@@ -354,7 +388,7 @@ export function completeSet(db: Database, setId: string, now: Date): void {
     }
 
     tx.update(schema.sets)
-      .set({ ...columnsOf(valuesFromPerformance(exercise.kind, placeholder)), completedAt: now })
+      .set({ ...columnsOf(valuesFromPerformance(exercise.kind, placeholder)), completedAt: withinWorkout(workout, now) })
       .where(eq(schema.sets.id, setId))
       .run();
 
@@ -408,12 +442,12 @@ function createWorkout(
       finishedAt: input.finishedAt,
     })
     .run();
-  routine?.exercises.forEach((entry, position) => {
+  routine?.exercises.forEach((routineExercise, position) => {
     const workoutExerciseId = newId();
     db.insert(schema.workoutExercises)
-      .values({ id: workoutExerciseId, workoutId: id, exerciseId: entry.exercise.id, position })
+      .values({ id: workoutExerciseId, workoutId: id, exerciseId: routineExercise.exercise.id, position })
       .run();
-    entry.targetSets.forEach((target, setPosition) => {
+    routineExercise.targetSets.forEach((target, setPosition) => {
       db.insert(schema.sets)
         .values({ id: newId(), workoutExerciseId, position: setPosition, ...columnsOf(target) })
         .run();
@@ -464,7 +498,7 @@ function previousFor(
   workout: WorkoutRow,
 ): (LoggedSet<ExerciseKind> | null)[] {
   const latest = db
-    .select({ entryId: schema.workoutExercises.id })
+    .select({ workoutExerciseId: schema.workoutExercises.id })
     .from(schema.sets)
     .innerJoin(schema.workoutExercises, eq(schema.sets.workoutExerciseId, schema.workoutExercises.id))
     .innerJoin(schema.workouts, eq(schema.workoutExercises.workoutId, schema.workouts.id))
@@ -483,7 +517,7 @@ function previousFor(
   return db
     .select()
     .from(schema.sets)
-    .where(and(eq(schema.sets.workoutExerciseId, latest.entryId), isNotNull(schema.sets.completedAt)))
+    .where(and(eq(schema.sets.workoutExerciseId, latest.workoutExerciseId), isNotNull(schema.sets.completedAt)))
     .orderBy(asc(schema.sets.position))
     .all()
     .map((row) => loggedSetOf(exercise.kind, row));
@@ -501,12 +535,12 @@ function removeUncompletedSets(db: Database, workoutId: string): void {
   if (emptied.length) db.delete(schema.workoutExercises).where(inArray(schema.workoutExercises.id, emptied)).run();
 
   renumberExercises(db, workoutId);
-  for (const entry of getWorkout(db, workoutId).exercises) renumberSets(db, entry.id);
+  for (const workoutExercise of getWorkout(db, workoutId).exercises) renumberSets(db, workoutExercise.id);
 }
 
 function renumberExercises(db: Database, workoutId: string): void {
-  getWorkout(db, workoutId).exercises.forEach((entry, position) =>
-    db.update(schema.workoutExercises).set({ position }).where(eq(schema.workoutExercises.id, entry.id)).run(),
+  getWorkout(db, workoutId).exercises.forEach((workoutExercise, position) =>
+    db.update(schema.workoutExercises).set({ position }).where(eq(schema.workoutExercises.id, workoutExercise.id)).run(),
   );
 }
 

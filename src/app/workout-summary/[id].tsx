@@ -10,10 +10,9 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import type { Database } from '@/db/database';
-import { RuleViolation } from '@/db/errors';
 import { getRoutine, updateRoutineFromWorkout } from '@/db/routines';
 import { getSettings } from '@/db/settings';
-import { getWorkout, routineChangedBy, workoutRecords } from '@/db/workouts';
+import { findWorkout, routineChangedBy, workoutRecords } from '@/db/workouts';
 import { useAction } from '@/hooks/use-action';
 import { useCollapseActiveWorkout } from '@/hooks/use-end-workout';
 import { useTheme } from '@/hooks/use-theme';
@@ -63,13 +62,8 @@ export default function WorkoutSummaryScreen() {
 }
 
 function readSummary(db: Database, workoutId: string) {
-  let workout;
-  try {
-    workout = getWorkout(db, workoutId);
-  } catch (error) {
-    if (error instanceof RuleViolation && error.code === 'notFound') return null;
-    throw error;
-  }
+  const workout = findWorkout(db, workoutId);
+  if (!workout) return null;
   return {
     workout,
     records: workoutRecords(db, workoutId),

@@ -188,6 +188,32 @@ describe('Editing a finished Workout', () => {
     expect(getWorkout(db, id).startedAt).toEqual(new Date(2026, 2, 5, 18, 0));
   });
 
+  it('removes a completed Set only after confirmation', async () => {
+    const db = createSeededTestDatabase();
+    const id = logPush(db, 5);
+    await renderApp(db, `/workouts/${id}/edit`);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Set 1, done' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove Set' }));
+    expect(getWorkout(db, id).exercises[0].sets).toHaveLength(3);
+
+    await pressAlertButton('Remove Set');
+    expect(getWorkout(db, id).exercises[0].sets).toHaveLength(2);
+  });
+
+  it('dates a Set completed while editing within the Workout, not today', async () => {
+    const db = createSeededTestDatabase();
+    const id = logPush(db, 5);
+    await renderApp(db, `/workouts/${id}/edit`);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Set' }));
+    await fireEvent.changeText(screen.getByLabelText('Weight'), '90');
+    await fireEvent.changeText(screen.getByLabelText('Reps'), '8');
+    await fireEvent.press(screen.getByRole('button', { name: 'Complete Set' }));
+
+    expect(getWorkout(db, id).exercises[0].sets[3].completedAt).toEqual(new Date(2026, 2, 5, 19, 5));
+  });
+
   it('drops Sets left incomplete when done', async () => {
     const db = createSeededTestDatabase();
     const id = logPush(db, 5);

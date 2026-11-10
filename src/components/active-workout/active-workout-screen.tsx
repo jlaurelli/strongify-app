@@ -5,11 +5,11 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { addSet, adjustRestTimer, completeSet, stopRestTimer, uncompleteSet } from '@/db/workouts';
-import { formatDuration } from '@/domain/duration';
+import { formatDuration, secondsBetween } from '@/domain/duration';
 import { useAction } from '@/hooks/use-action';
 import type { ActiveWorkoutExercise, ActiveWorkoutView } from '@/hooks/use-active-workout';
 import { useCollapseActiveWorkout, useEndWorkout } from '@/hooks/use-end-workout';
-import { secondsBetween, useNow } from '@/hooks/use-now';
+import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 
 import { AddExerciseButton } from './add-exercise-button';
@@ -53,7 +53,7 @@ export function ActiveWorkoutScreen({ workout, editing }: { workout: ActiveWorko
     : {};
 
   const exerciseIndex = Math.max(0, workout.exercises.findIndex((e) => e.id === exerciseId));
-  const entry: ActiveWorkoutExercise | undefined = workout.exercises[exerciseIndex];
+  const workoutExercise: ActiveWorkoutExercise | undefined = workout.exercises[exerciseIndex];
 
   const chooseExercise = (id: string | null) => {
     setExerciseId(id);
@@ -123,19 +123,19 @@ export function ActiveWorkoutScreen({ workout, editing }: { workout: ActiveWorko
         <AddExerciseButton workoutId={workout.id} onAdded={chooseExercise} />
       </ScrollView>
 
-      {entry ? (
+      {workoutExercise ? (
         <ExerciseFocus
           {...covered}
-          key={entry.id}
-          entry={entry}
+          key={workoutExercise.id}
+          workoutExercise={workoutExercise}
           menu={
             <ExerciseMenu
-              entry={entry}
+              workoutExercise={workoutExercise}
               position={exerciseIndex}
               count={workout.exercises.length}
               onRemoved={() => {
                 // Show the Exercise that took its place, or the new last one.
-                const rest = workout.exercises.filter((e) => e.id !== entry.id);
+                const rest = workout.exercises.filter((e) => e.id !== workoutExercise.id);
                 chooseExercise(rest[Math.min(exerciseIndex, rest.length - 1)]?.id ?? null);
               }}
             />
@@ -149,7 +149,7 @@ export function ActiveWorkoutScreen({ workout, editing }: { workout: ActiveWorko
           }}
           onUncomplete={(setId) => act((db) => uncompleteSet(db, setId))}
           onAddSet={() => {
-            const id = act((db) => addSet(db, entry.id));
+            const id = act((db) => addSet(db, workoutExercise.id));
             if (id) setSelectedSetId(id);
           }}
           onNextExercise={
@@ -181,7 +181,7 @@ export function ActiveWorkoutScreen({ workout, editing }: { workout: ActiveWorko
 
 /** The current Exercise: its name, the Set being viewed, the set dots and the main button. */
 function ExerciseFocus({
-  entry,
+  workoutExercise,
   menu,
   displayUnit,
   selectedSetId,
@@ -192,7 +192,7 @@ function ExerciseFocus({
   onNextExercise,
   ...covered
 }: CoveredByRestTimer & {
-  entry: ActiveWorkoutExercise;
+  workoutExercise: ActiveWorkoutExercise;
   /** Controls for changing the Exercise itself, shown beside its name. */
   menu: ReactNode;
   displayUnit: ActiveWorkoutView['displayUnit'];
@@ -204,7 +204,7 @@ function ExerciseFocus({
   onNextExercise?: () => void;
 }) {
   const colors = useTheme();
-  const { sets } = entry;
+  const { sets } = workoutExercise;
   const nextToDo = sets.findIndex((s) => s.completedAt === null);
   const selected = sets.findIndex((s) => s.id === selectedSetId);
   // The Set shown: the one picked, else the next still to do; null shows "All Sets done".
@@ -221,19 +221,19 @@ function ExerciseFocus({
     <View {...covered} style={styles.body}>
       <View style={styles.exerciseTitle}>
         <ThemedText type="subtitle" accessibilityRole="header" style={styles.exerciseName}>
-          {entry.exercise.name}
+          {workoutExercise.exercise.name}
         </ThemedText>
         {menu}
       </View>
-      {entry.notes && (
+      {workoutExercise.notes && (
         <ThemedText type="small" themeColor="textSecondary" style={styles.exerciseName}>
-          {entry.notes}
+          {workoutExercise.notes}
         </ThemedText>
       )}
 
       <SetPager canGo={canGo} onGo={go}>
         {set ? (
-          <SetCard key={set.id} entry={entry} set={set} displayUnit={displayUnit} />
+          <SetCard key={set.id} workoutExercise={workoutExercise} set={set} displayUnit={displayUnit} />
         ) : (
           <ThemedText type="smallBold" style={{ color: colors.success }}>
             All Sets done

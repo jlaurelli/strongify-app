@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useRead } from '@/components/database-provider';
+import { BEST_PERFORMANCE_RECORD, PERSONAL_RECORD_LABELS } from '@/components/personal-record-labels';
 import { ProgressChart } from '@/components/progress-chart';
 import { SegmentedControl } from '@/components/segmented-control';
 import { repsText } from '@/components/set-text';
@@ -18,13 +19,6 @@ const RANGES: readonly { value: ChartRange; label: string }[] = [
   { value: '1y', label: '1 year' },
   { value: 'all', label: 'All time' },
 ];
-
-const BEST_TITLES: Record<ExerciseKind, string> = {
-  weightReps: 'Heaviest weight',
-  weightedBodyweight: 'Heaviest Added Load',
-  bodyweightReps: 'Most reps',
-  duration: 'Longest hold',
-};
 
 /** An Exercise's Estimated 1RM (weight × reps only) and best-performance charts, in the Display Unit. */
 export function ProgressCharts({
@@ -68,7 +62,7 @@ export function ProgressCharts({
           format={massText}
         />
       )}
-      <ProgressChart title={BEST_TITLES[kind]} points={best} format={bestText} />
+      <ProgressChart title={PERSONAL_RECORD_LABELS[BEST_PERFORMANCE_RECORD[kind]]} points={best} format={bestText} />
     </View>
   );
 }

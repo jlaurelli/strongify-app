@@ -1,13 +1,12 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { setName, setText } from '@/components/set-text';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { formatDuration } from '@/domain/duration';
+import { formatDuration, secondsBetween } from '@/domain/duration';
 import type { ActiveSet, ActiveWorkoutExercise, ActiveWorkoutView } from '@/hooks/use-active-workout';
-import { secondsBetween } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 
-import { describeSet } from './set-fields';
 
 /** Accessibility props for the parts of the Active Workout the running Rest Timer covers. */
 export type CoveredByRestTimer = {
@@ -68,9 +67,9 @@ export function RestTimer({
       </View>
       {upNext && (
         <ThemedText themeColor="textSecondary" style={styles.upNext}>
-          Up next: {upNext.entry.exercise.name}, Set {upNext.index + 1}
+          Up next: {upNext.workoutExercise.exercise.name}, {setName(upNext.workoutExercise.sets, upNext.index)}
           {'\n'}
-          {describeSet(upNext.entry.exercise.kind, upNext.set.placeholder, workout.displayUnit)}
+          {setText(upNext.workoutExercise.exercise.kind, upNext.set.placeholder, workout.displayUnit)}
         </ThemedText>
       )}
       <Pressable accessibilityRole="button" style={[styles.skip, { backgroundColor: colors.success }]} onPress={onSkip}>
@@ -103,8 +102,8 @@ function AdjustButton({
 
 function latestCompletion(workout: ActiveWorkoutView): Date | null {
   let latest: Date | null = null;
-  for (const entry of workout.exercises) {
-    for (const set of entry.sets) {
+  for (const workoutExercise of workout.exercises) {
+    for (const set of workoutExercise.sets) {
       if (set.completedAt && (!latest || set.completedAt > latest)) latest = set.completedAt;
     }
   }
@@ -115,11 +114,11 @@ function latestCompletion(workout: ActiveWorkoutView): Date | null {
 function nextSetToDo(
   exercises: ActiveWorkoutExercise[],
   from: number,
-): { entry: ActiveWorkoutExercise; set: ActiveSet; index: number } | null {
+): { workoutExercise: ActiveWorkoutExercise; set: ActiveSet; index: number } | null {
   for (let i = 0; i < exercises.length; i++) {
-    const entry = exercises[(from + i) % exercises.length];
-    const index = entry.sets.findIndex((s) => s.completedAt === null);
-    if (index !== -1) return { entry, set: entry.sets[index], index };
+    const workoutExercise = exercises[(from + i) % exercises.length];
+    const index = workoutExercise.sets.findIndex((s) => s.completedAt === null);
+    if (index !== -1) return { workoutExercise, set: workoutExercise.sets[index], index };
   }
   return null;
 }

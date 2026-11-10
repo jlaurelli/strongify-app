@@ -8,6 +8,7 @@ import {
   addSet,
   adjustRestTimer,
   completeSet,
+  discardAndStartWorkout,
   discardWorkout,
   exerciseHistory,
   findWorkout,
@@ -37,14 +38,14 @@ const violation = (code: string) => expect.objectContaining({ name: 'RuleViolati
 function logBench(db: Db, day: number, sets: [number, number][]) {
   const now = at(day, 9);
   const workoutId = startWorkout(db, { now });
-  const entryId = addExerciseToWorkout(db, workoutId, 'bench-press-barbell');
+  const workoutExerciseId = addExerciseToWorkout(db, workoutId, 'bench-press-barbell');
   const first = getWorkout(db, workoutId).exercises[0].sets[0].id;
   sets.forEach(([load, reps], i) => {
-    const setId = i === 0 ? first : addSet(db, entryId);
+    const setId = i === 0 ? first : addSet(db, workoutExerciseId);
     updateSet(db, setId, { load, reps });
     completeSet(db, setId, now);
   });
-  return { workoutId, entryId, result: finishWorkout(db, workoutId, seconds(now, 3600)) };
+  return { workoutId, workoutExerciseId, result: finishWorkout(db, workoutId, seconds(now, 3600)) };
 }
 
 describe('starting a Workout', () => {
@@ -71,6 +72,26 @@ describe('starting a Workout', () => {
     startWorkout(db, { now: at(1, 9) });
     expect(() => startWorkout(db, { now: at(1, 10) })).toThrow(violation('activeWorkoutExists'));
   });
+
+  it('discards the Active Workout and starts a new one in one step', () => {
+    const db = createSeededTestDatabase();
+    const old = startWorkout(db, { routineId: 'legs', now: at(1, 9) });
+
+    const id = discardAndStartWorkout(db, old, { routineId: 'push', now: at(1, 10) });
+
+    expect(findWorkout(db, old)).toBeNull();
+    expect(getActiveWorkout(db)).toMatchObject({ id, name: 'Push', startedAt: at(1, 10) });
+  });
+
+  it('keeps the Active Workout when the new one cannot start', () => {
+    const db = createSeededTestDatabase();
+    const old = startWorkout(db, { routineId: 'legs', now: at(1, 9) });
+
+    expect(() => discardAndStartWorkout(db, old, { routineId: 'no-such-routine', now: at(1, 10) })).toThrow(
+      violation('notFound'),
+    );
+    expect(getActiveWorkout(db)?.id).toBe(old);
+  });
 });
 
 describe('Sets', () => {
@@ -90,10 +111,10 @@ describe('Sets', () => {
     updateSettings(db, { displayUnit: 'lb' });
 
     const workoutId = startWorkout(db, { now: at(3, 9) });
-    const entryId = addExerciseToWorkout(db, workoutId, 'bench-press-barbell');
+    const workoutExerciseId = addExerciseToWorkout(db, workoutId, 'bench-press-barbell');
     const [first] = getWorkout(db, workoutId).exercises[0].sets;
-    const second = addSet(db, entryId);
-    expect(previousSets(db, entryId)).toEqual([
+    const second = addSet(db, workoutExerciseId);
+    expect(previousSets(db, workoutExerciseId)).toEqual([
       { weight: { value: 100, unit: 'kg' }, reps: 5, isWarmUp: false },
       { weight: { value: 100, unit: 'kg' }, reps: 5, isWarmUp: false },
     ]);
@@ -156,8 +177,8 @@ describe('Rest Timer', () => {
 
   it('does not run when completing Sets in a finished Workout', () => {
     const db = createSeededTestDatabase();
-    const { workoutId, entryId } = logBench(db, 1, [[100, 5]]);
-    const extra = addSet(db, entryId);
+    const { workoutId, workoutExerciseId } = logBench(db, 1, [[100, 5]]);
+    const extra = addSet(db, workoutExerciseId);
     updateSet(db, extra, { load: 100, reps: 5 });
     completeSet(db, extra, at(2, 9));
     expect(getWorkout(db, workoutId).restEndsAt).toBeNull();
@@ -202,8 +223,8 @@ describe('finishing a Workout', () => {
   it('reports whether the structure differs from the Routine', () => {
     const db = createSeededTestDatabase();
     const complete = (workoutId: string) => {
-      for (const entry of getWorkout(db, workoutId).exercises) {
-        for (const set of entry.sets) {
+      for (const workoutExercise of getWorkout(db, workoutId).exercises) {
+        for (const set of workoutExercise.sets) {
           updateSet(db, set.id, { load: 50, reps: 5, durationSeconds: 45 });
           completeSet(db, set.id, at(1, 9));
         }

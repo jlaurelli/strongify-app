@@ -29,21 +29,21 @@ export function getRoutine(db: Database, id: string): RoutineDetail {
   const routine = db.select().from(schema.routines).where(eq(schema.routines.id, id)).get();
   if (!routine) throw notFound('Routine', id);
 
-  const entries = db
-    .select({ entry: schema.routineExercises, exercise: schema.exercises })
+  const routineExercises = db
+    .select({ routineExercise: schema.routineExercises, exercise: schema.exercises })
     .from(schema.routineExercises)
     .innerJoin(schema.exercises, eq(schema.routineExercises.exerciseId, schema.exercises.id))
     .where(eq(schema.routineExercises.routineId, id))
     .orderBy(asc(schema.routineExercises.position))
     .all();
-  const targets = entries.length
+  const targets = routineExercises.length
     ? db
         .select()
         .from(schema.targetSets)
         .where(
           inArray(
             schema.targetSets.routineExerciseId,
-            entries.map(({ entry }) => entry.id),
+            routineExercises.map(({ routineExercise }) => routineExercise.id),
           ),
         )
         .orderBy(asc(schema.targetSets.position))
@@ -52,10 +52,10 @@ export function getRoutine(db: Database, id: string): RoutineDetail {
 
   return {
     ...routine,
-    exercises: entries.map(({ entry, exercise }) => ({
-      id: entry.id,
+    exercises: routineExercises.map(({ routineExercise, exercise }) => ({
+      id: routineExercise.id,
       exercise,
-      targetSets: targets.filter((t) => t.routineExerciseId === entry.id).map(valuesOf),
+      targetSets: targets.filter((t) => t.routineExerciseId === routineExercise.id).map(valuesOf),
     })),
   };
 }
@@ -146,12 +146,12 @@ function routineName(content: RoutineContent): string {
 }
 
 function insertContents(db: Database, routineId: string, content: RoutineContent): void {
-  content.exercises.forEach((entry, position) => {
+  content.exercises.forEach((routineExercise, position) => {
     const routineExerciseId = newId();
     db.insert(schema.routineExercises)
-      .values({ id: routineExerciseId, routineId, exerciseId: entry.exerciseId, position })
+      .values({ id: routineExerciseId, routineId, exerciseId: routineExercise.exerciseId, position })
       .run();
-    entry.targetSets.forEach((target, setPosition) => {
+    routineExercise.targetSets.forEach((target, setPosition) => {
       db.insert(schema.targetSets)
         .values({ id: newId(), routineExerciseId, position: setPosition, ...columnsOf(target) })
         .run();

@@ -33,9 +33,11 @@ const THEMES = [
 
 export default function SettingsScreen() {
   const settings = useRead(getSettings);
-  const write = useAction();
+  // A refused setting change shows its message (useAction). The import must see every failure,
+  // so it writes with useWrite, which throws, and explains the failure itself.
+  const changeSetting = useAction();
   const read = useReadOnTap();
-  const replaceAll = useWrite();
+  const writeOrThrow = useWrite();
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
 
@@ -78,7 +80,7 @@ export default function SettingsScreen() {
     setImporting(true);
     try {
       await saveBeforeImportCopy(JSON.stringify(read((db) => exportBackup(db, new Date()))));
-      replaceAll((db) => importBackup(db, text));
+      writeOrThrow((db) => importBackup(db, text));
       removeBeforeImportCopy();
       Alert.alert('Backup imported', 'Your Exercises, Routines, Workouts and settings now come from the backup.');
     } catch (error) {
@@ -96,7 +98,7 @@ export default function SettingsScreen() {
           label="Display Unit"
           options={UNITS}
           value={settings.displayUnit}
-          onChange={(displayUnit) => write((db) => updateSettings(db, { displayUnit }))}
+          onChange={(displayUnit) => changeSetting((db) => updateSettings(db, { displayUnit }))}
         />
       </View>
 
@@ -106,7 +108,7 @@ export default function SettingsScreen() {
           label="Theme"
           options={THEMES}
           value={settings.theme}
-          onChange={(theme) => write((db) => updateSettings(db, { theme }))}
+          onChange={(theme) => changeSetting((db) => updateSettings(db, { theme }))}
         />
       </View>
 
@@ -114,7 +116,7 @@ export default function SettingsScreen() {
         <ThemedText type="subtitle">Default rest time</ThemedText>
         <RestTimeStepper
           seconds={settings.defaultRestSeconds}
-          onChange={(defaultRestSeconds) => write((db) => updateSettings(db, { defaultRestSeconds }))}
+          onChange={(defaultRestSeconds) => changeSetting((db) => updateSettings(db, { defaultRestSeconds }))}
         />
       </View>
 

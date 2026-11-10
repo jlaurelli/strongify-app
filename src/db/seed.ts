@@ -72,12 +72,12 @@ function allExercisesPresent(db: Database, routine: BuiltInRoutine): boolean {
 
 /** Built-in Routine contents get deterministic IDs so re-syncing replaces them cleanly. */
 function insertRoutineContents(db: Database, routine: BuiltInRoutine): void {
-  routine.exercises.forEach((entry, position) => {
+  routine.exercises.forEach((routineExercise, position) => {
     const routineExerciseId = `${routine.id}/${position}`;
     db.insert(schema.routineExercises)
-      .values({ id: routineExerciseId, routineId: routine.id, exerciseId: entry.exerciseId, position })
+      .values({ id: routineExerciseId, routineId: routine.id, exerciseId: routineExercise.exerciseId, position })
       .run();
-    entry.targetSets.forEach((target, setPosition) => {
+    routineExercise.targetSets.forEach((target, setPosition) => {
       db.insert(schema.targetSets)
         .values({ id: `${routineExerciseId}/${setPosition}`, routineExerciseId, position: setPosition, ...target })
         .run();

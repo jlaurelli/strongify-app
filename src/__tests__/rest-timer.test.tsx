@@ -62,8 +62,8 @@ function seconds(n: number) {
 /** A Push Workout in progress with every Set's weight filled in, shown on the Active Workout screen at T0. */
 async function showPushWorkout(db = createSeededTestDatabase()) {
   const id = startWorkout(db, { routineId: 'push', now: T0 });
-  for (const entry of getWorkout(db, id).exercises) {
-    for (const set of entry.sets) updateSet(db, set.id, { load: 20 });
+  for (const workoutExercise of getWorkout(db, id).exercises) {
+    for (const set of workoutExercise.sets) updateSet(db, set.id, { load: 20 });
   }
   await renderApp(db, '/active-workout');
   await atTime(T0);

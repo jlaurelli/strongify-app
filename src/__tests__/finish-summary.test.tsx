@@ -141,9 +141,9 @@ describe('Saving as a new Routine', () => {
     const db = createSeededTestDatabase();
     const id = startWorkout(db, { now: new Date(2026, 10, 9, 18, 30) });
     // An empty Workout with one Exercise added and two Sets logged.
-    const entry = addExerciseToWorkout(db, id, 'pull-up');
+    const workoutExercise = addExerciseToWorkout(db, id, 'pull-up');
     for (const reps of [8, 6]) {
-      const setId = addSet(db, entry);
+      const setId = addSet(db, workoutExercise);
       updateSet(db, setId, { reps });
       completeSet(db, setId, new Date());
     }

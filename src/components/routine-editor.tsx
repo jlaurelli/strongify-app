@@ -6,6 +6,7 @@ import { ActionButton } from '@/components/action-button';
 import { useRead, useReadOnTap } from '@/components/database-provider';
 import { ExercisePicker } from '@/components/exercise-picker';
 import { Screen } from '@/components/screen';
+import { FIELDS_BY_KIND, shownValue, unitLabel, type SetField } from '@/components/set-fields';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import type { ExerciseRow } from '@/db/database';
@@ -13,27 +14,10 @@ import { findExercise } from '@/db/exercises';
 import type { RoutineContent } from '@/db/routines';
 import { EMPTY_SET_VALUES, type SetValues } from '@/db/set-values';
 import { getSettings } from '@/db/settings';
-import type { ExerciseKind } from '@/domain/exercise';
-import { displayValue, type WeightUnit } from '@/domain/weight';
+import type { WeightUnit } from '@/domain/weight';
 import { useTheme } from '@/hooks/use-theme';
 
-type Field = 'load' | 'reps' | 'durationSeconds';
-
-/** The optional values a Target Set offers for each Exercise Kind. */
-const FIELDS: Record<ExerciseKind, readonly { field: Field; label: string }[]> = {
-  weightReps: [
-    { field: 'load', label: 'Weight' },
-    { field: 'reps', label: 'Reps' },
-  ],
-  bodyweightReps: [{ field: 'reps', label: 'Reps' }],
-  weightedBodyweight: [
-    { field: 'load', label: 'Added Load' },
-    { field: 'reps', label: 'Reps' },
-  ],
-  duration: [{ field: 'durationSeconds', label: 'Seconds' }],
-};
-
-type Entry = { key: number; exercise: ExerciseRow; targetSets: SetValues[] };
+type RoutineExerciseDraft = { key: number; exercise: ExerciseRow; targetSets: SetValues[] };
 
 export type RoutineDraft = {
   name: string;
@@ -59,16 +43,16 @@ export function RoutineEditor({
   const readOnTap = useReadOnTap();
   const [name, setName] = useState(initial.name);
   const [nextKey, setNextKey] = useState(initial.exercises.length);
-  const [entries, setEntries] = useState<Entry[]>(() =>
+  const [routineExercises, setRoutineExercises] = useState<RoutineExerciseDraft[]>(() =>
     initial.exercises.map((e, key) => ({ key, exercise: e.exercise, targetSets: [...e.targetSets] })),
   );
   const [picking, setPicking] = useState(false);
 
-  const update = (index: number, change: (entry: Entry) => Entry) =>
-    setEntries((current) => current.map((entry, i) => (i === index ? change(entry) : entry)));
+  const update = (index: number, change: (routineExercise: RoutineExerciseDraft) => RoutineExerciseDraft) =>
+    setRoutineExercises((current) => current.map((routineExercise, i) => (i === index ? change(routineExercise) : routineExercise)));
 
   const move = (index: number, by: -1 | 1) =>
-    setEntries((current) => {
+    setRoutineExercises((current) => {
       const next = [...current];
       [next[index], next[index + by]] = [next[index + by], next[index]];
       return next;
@@ -78,14 +62,14 @@ export function RoutineEditor({
     const exercise = readOnTap((db) => findExercise(db, exerciseId));
     setPicking(false);
     if (!exercise) return;
-    setEntries((current) => [...current, { key: nextKey, exercise, targetSets: [EMPTY_SET_VALUES] }]);
+    setRoutineExercises((current) => [...current, { key: nextKey, exercise, targetSets: [EMPTY_SET_VALUES] }]);
     setNextKey((k) => k + 1);
   };
 
   const save = () =>
     onSave({
       name,
-      exercises: entries.map((e) => ({ exerciseId: e.exercise.id, targetSets: e.targetSets })),
+      exercises: routineExercises.map((e) => ({ exerciseId: e.exercise.id, targetSets: e.targetSets })),
     });
 
   return (
@@ -102,10 +86,10 @@ export function RoutineEditor({
         />
       </View>
 
-      {entries.map((entry, index) => {
-        const exerciseName = entry.exercise.name;
+      {routineExercises.map((routineExercise, index) => {
+        const exerciseName = routineExercise.exercise.name;
         return (
-          <View key={entry.key} style={[styles.card, { backgroundColor: colors.backgroundElement }]}>
+          <View key={routineExercise.key} style={[styles.card, { backgroundColor: colors.backgroundElement }]}>
             <View style={styles.header}>
               <ThemedText type="smallBold" style={styles.grow}>
                 {exerciseName}
@@ -119,30 +103,30 @@ export function RoutineEditor({
               <SmallButton
                 label="↓"
                 accessibilityLabel={`Move ${exerciseName} down`}
-                disabled={index === entries.length - 1}
+                disabled={index === routineExercises.length - 1}
                 onPress={() => move(index, 1)}
               />
               <SmallButton
                 label="✕"
                 accessibilityLabel={`Remove ${exerciseName}`}
-                onPress={() => setEntries((current) => current.filter((_, i) => i !== index))}
+                onPress={() => setRoutineExercises((current) => current.filter((_, i) => i !== index))}
               />
             </View>
 
-            {entry.targetSets.map((target, setIndex) => {
+            {routineExercise.targetSets.map((target, setIndex) => {
               const setLabel = `Set ${setIndex + 1} of ${exerciseName}`;
               return (
                 <View key={setIndex} style={styles.setRow}>
                   <ThemedText type="small" themeColor="textSecondary" style={styles.setNumber}>
                     {setIndex + 1}
                   </ThemedText>
-                  {FIELDS[entry.exercise.kind].map(({ field, label }) => (
+                  {FIELDS_BY_KIND[routineExercise.exercise.kind].map(({ field, label, integer }) => (
                     <TargetValueInput
                       key={field}
                       accessibilityLabel={`${label}, ${setLabel}`}
-                      placeholder={field === 'load' ? displayUnit : label.toLowerCase()}
-                      value={shown(target, field, displayUnit)}
-                      decimal={field === 'load'}
+                      placeholder={unitLabel(field, displayUnit)}
+                      value={shownValue(target, field, displayUnit)}
+                      decimal={!integer}
                       onChange={(value) =>
                         update(index, (e) => ({
                           ...e,
@@ -197,12 +181,7 @@ export function RoutineEditor({
   );
 }
 
-function shown(target: SetValues, field: Field, displayUnit: WeightUnit): number | null {
-  if (field === 'load') return target.load && displayValue(target.load, displayUnit);
-  return target[field];
-}
-
-function withValue(target: SetValues, field: Field, value: number | null, displayUnit: WeightUnit): SetValues {
+function withValue(target: SetValues, field: SetField, value: number | null, displayUnit: WeightUnit): SetValues {
   if (field === 'load') return { ...target, load: value === null ? null : { value, unit: displayUnit } };
   return { ...target, [field]: value };
 }

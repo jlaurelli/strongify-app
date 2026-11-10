@@ -2,14 +2,12 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { ActiveWorkoutScreen } from '@/components/active-workout/active-workout-screen';
-import { useWrite } from '@/components/database-provider';
-import { RULE_VIOLATION_MESSAGES } from '@/components/rule-violation-message';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { workoutDateText } from '@/components/workout-date-text';
 import { WorkoutTimesButton } from '@/components/workout-times';
-import { RuleViolation } from '@/db/errors';
 import { deleteWorkout, saveWorkoutEdits } from '@/db/workouts';
+import { useAction } from '@/hooks/use-action';
 import { useWorkoutView } from '@/hooks/use-active-workout';
 
 /**
@@ -53,31 +51,29 @@ export default function EditWorkoutScreen() {
  * so it offers to delete the Workout instead.
  */
 function useDoneEditing(id: string): (name: string) => void {
-  const write = useWrite();
+  const act = useAction();
   const showWorkout = () => router.dismissTo({ pathname: '/workouts/[id]', params: { id } });
+  const offerToDelete = (name: string) =>
+    Alert.alert('Nothing logged', `${name} has no completed Sets. Complete a Set, or delete the Workout.`, [
+      { text: 'Keep editing', style: 'cancel' },
+      {
+        text: 'Delete Workout',
+        style: 'destructive',
+        onPress: () => {
+          router.dismissTo('/');
+          act((db) => deleteWorkout(db, id));
+        },
+      },
+    ]);
 
   return (name) => {
-    try {
-      write((db) => saveWorkoutEdits(db, id));
-    } catch (error) {
-      if (!(error instanceof RuleViolation)) throw error;
-      if (error.code !== 'nothingLogged') {
-        Alert.alert("Can't do that", RULE_VIOLATION_MESSAGES[error.code]);
-        return;
-      }
-      Alert.alert('Nothing logged', `${name} has no completed Sets. Complete a Set, or delete the Workout.`, [
-        { text: 'Keep editing', style: 'cancel' },
-        {
-          text: 'Delete Workout',
-          style: 'destructive',
-          onPress: () => {
-            router.dismissTo('/');
-            write((db) => deleteWorkout(db, id));
-          },
-        },
-      ]);
-      return;
-    }
-    showWorkout();
+    const saved = act(
+      (db) => {
+        saveWorkoutEdits(db, id);
+        return true;
+      },
+      { nothingLogged: () => offerToDelete(name) },
+    );
+    if (saved) showWorkout();
   };
 }
