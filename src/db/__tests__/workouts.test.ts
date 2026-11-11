@@ -8,6 +8,7 @@ import {
   addSet,
   adjustRestTimer,
   completeSet,
+  deleteWorkout,
   discardAndStartWorkout,
   discardWorkout,
   exerciseHistory,
@@ -23,6 +24,7 @@ import {
   saveWorkoutEdits,
   startWorkout,
   swapWorkoutExercise,
+  tidyAbandonedEdits,
   updateSet,
   updateWorkout,
   workoutRecords,
@@ -175,6 +177,19 @@ describe('Rest Timer', () => {
     expect(getWorkout(db, workoutId).restEndsAt).toBeNull();
   });
 
+  it('stays off when an elapsed Rest Timer is adjusted', () => {
+    const db = createSeededTestDatabase();
+    const workoutId = startWorkout(db, { now: at(1, 9) });
+    addExerciseToWorkout(db, workoutId, 'push-up');
+    const set = getWorkout(db, workoutId).exercises[0].sets[0];
+    updateSet(db, set.id, { reps: 20 });
+    completeSet(db, set.id, at(1, 9));
+
+    // Rest (3:00) ended 5 s ago; +15 s must not bring it back with 10 s left.
+    adjustRestTimer(db, workoutId, 15, seconds(at(1, 9), 185));
+    expect(getWorkout(db, workoutId).restEndsAt).toBeNull();
+  });
+
   it('does not run when completing Sets in a finished Workout', () => {
     const db = createSeededTestDatabase();
     const { workoutId, workoutExerciseId } = logBench(db, 1, [[100, 5]]);
@@ -310,6 +325,34 @@ describe('editing Workouts', () => {
     expect(() => logPastWorkout(db, { startedAt: at(2, 10), finishedAt: at(2, 9) })).toThrow(
       violation('invalidWorkoutTimes'),
     );
+  });
+});
+
+describe('deleting and tidying Workouts', () => {
+  it('refuses to delete the Active Workout, which is discarded instead', () => {
+    const db = createSeededTestDatabase();
+    const workoutId = startWorkout(db, { now: at(1, 9) });
+    expect(() => deleteWorkout(db, workoutId)).toThrow(violation('workoutNotActive'));
+    expect(getActiveWorkout(db)?.id).toBe(workoutId);
+  });
+
+  it('tidies finished Workouts left mid-edit, and leaves the Active Workout alone', () => {
+    const db = createSeededTestDatabase();
+    // A finished Workout whose edit was abandoned with an extra, incomplete Set.
+    const { workoutId: edited, workoutExerciseId } = logBench(db, 1, [[100, 5]]);
+    addSet(db, workoutExerciseId);
+    // A past Workout logged, then abandoned before any Set was completed.
+    const emptyPast = logPastWorkout(db, { startedAt: at(2, 9), finishedAt: at(2, 10) });
+    addExerciseToWorkout(db, emptyPast, 'push-up');
+    // The Active Workout keeps its incomplete Set.
+    const active = startWorkout(db, { now: at(3, 9) });
+    addExerciseToWorkout(db, active, 'push-up');
+
+    tidyAbandonedEdits(db);
+
+    expect(getWorkout(db, edited).exercises[0].sets).toHaveLength(1);
+    expect(findWorkout(db, emptyPast)).toBeNull();
+    expect(getWorkout(db, active).exercises[0].sets).toHaveLength(1);
   });
 });
 

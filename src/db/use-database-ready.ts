@@ -5,12 +5,19 @@ import { db } from './client';
 import type { Database } from './database';
 import migrations from './migrations/migrations';
 import { syncBuiltIns } from './seed';
+import { tidyAbandonedEdits } from './workouts';
 
 let preparation: Promise<void> | undefined;
 
-/** Runs migrations, then syncs the built-in catalog. Happens once per app launch. */
+/**
+ * Runs migrations, syncs the built-in catalog, and tidies finished Workouts whose edit was
+ * abandoned when the app was last closed. Happens once per app launch.
+ */
 export function prepareDatabase(): Promise<void> {
-  preparation ??= migrate(db, migrations).then(() => syncBuiltIns(db));
+  preparation ??= migrate(db, migrations).then(() => {
+    syncBuiltIns(db);
+    tidyAbandonedEdits(db);
+  });
   return preparation;
 }
 

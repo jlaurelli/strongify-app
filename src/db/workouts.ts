@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm';
 
 import type { ExerciseKind, LoggedSet } from '@/domain/exercise';
 import { newPersonalRecords, type PersonalRecord } from '@/domain/personal-records';
@@ -226,8 +226,45 @@ export function discardAndStartWorkout(
   });
 }
 
+/** Deletes a finished Workout from History. The Active Workout is discarded instead. */
 export function deleteWorkout(db: Database, workoutId: string): void {
-  db.delete(schema.workouts).where(eq(schema.workouts.id, workoutId)).run();
+  db.transaction((tx) => {
+    const workout = getWorkout(tx, workoutId);
+    if (workout.finishedAt === null) throw new RuleViolation('workoutNotActive', 'Discard the Active Workout instead');
+    tx.delete(schema.workouts).where(eq(schema.workouts.id, workoutId)).run();
+  });
+}
+
+/**
+ * Tidies finished Workouts whose edit was abandoned before Done (the app was killed, say):
+ * drops their incomplete Sets, and deletes any with nothing completed. Runs on launch.
+ */
+export function tidyAbandonedEdits(db: Database): void {
+  db.transaction((tx) => {
+    const unsaved = tx
+      .selectDistinct({ id: schema.workouts.id })
+      .from(schema.workouts)
+      .innerJoin(schema.workoutExercises, eq(schema.workoutExercises.workoutId, schema.workouts.id))
+      .innerJoin(schema.sets, eq(schema.sets.workoutExerciseId, schema.workoutExercises.id))
+      .where(and(isNotNull(schema.workouts.finishedAt), isNull(schema.sets.completedAt)))
+      .all();
+    const empty = tx
+      .select({ id: schema.workouts.id })
+      .from(schema.workouts)
+      .where(
+        and(
+          isNotNull(schema.workouts.finishedAt),
+          sql`not exists (select 1 from ${schema.sets} join ${schema.workoutExercises}
+            on ${schema.sets.workoutExerciseId} = ${schema.workoutExercises.id}
+            where ${schema.workoutExercises.workoutId} = ${schema.workouts.id}
+            and ${schema.sets.completedAt} is not null)`,
+        ),
+      )
+      .all();
+    const emptyIds = new Set(empty.map((w) => w.id));
+    if (emptyIds.size) tx.delete(schema.workouts).where(inArray(schema.workouts.id, [...emptyIds])).run();
+    for (const { id } of unsaved) if (!emptyIds.has(id)) removeUncompletedSets(tx, id);
+  });
 }
 
 // ---- Editing ----------------------------------------------------------------
@@ -412,7 +449,11 @@ export function uncompleteSet(db: Database, setId: string): void {
 export function adjustRestTimer(db: Database, workoutId: string, deltaSeconds: number, now: Date): void {
   db.transaction((tx) => {
     const workout = getWorkout(tx, workoutId);
-    if (workout.restEndsAt === null) return;
+    // An elapsed Rest Timer is over: adjusting it stops it rather than starting it again.
+    if (workout.restEndsAt === null || workout.restEndsAt <= now) {
+      tx.update(schema.workouts).set({ restEndsAt: null }).where(eq(schema.workouts.id, workoutId)).run();
+      return;
+    }
     const endsAt = new Date(workout.restEndsAt.getTime() + deltaSeconds * 1000);
     tx.update(schema.workouts)
       .set({ restEndsAt: endsAt > now ? endsAt : null })
