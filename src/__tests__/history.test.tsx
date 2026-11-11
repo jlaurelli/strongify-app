@@ -84,6 +84,39 @@ describe('History', () => {
   });
 });
 
+describe('Leaving the editor without Done', () => {
+  it('saves the edits when going back, dropping a Set left incomplete', async () => {
+    const db = createSeededTestDatabase();
+    const id = logPush(db, 5);
+    await renderApp(db, `/workouts/${id}`);
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit Workout' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Set' }));
+    expect(getWorkout(db, id).exercises[0].sets).toHaveLength(4);
+
+    await act(async () => router.back());
+
+    expect(screen).toHavePathname(`/workouts/${id}`);
+    expect(getWorkout(db, id).exercises[0].sets).toHaveLength(3);
+  });
+
+  it('offers to keep editing or delete a past Workout with nothing completed', async () => {
+    const db = createSeededTestDatabase();
+    const id = logPastWorkout(db, { startedAt: new Date(2026, 2, 1, 7), finishedAt: new Date(2026, 2, 1, 8), routineId: 'push' });
+    await renderApp(db, '/');
+    await act(async () => router.push(`/workouts/${id}/edit`));
+
+    await act(async () => router.back());
+    expect(Alert.alert).toHaveBeenLastCalledWith('Nothing logged', expect.any(String), expect.any(Array));
+    await pressAlertButton('Keep editing');
+    expect(screen).toHavePathname(`/workouts/${id}/edit`);
+
+    await act(async () => router.back());
+    await pressAlertButton('Delete Workout');
+    expect(findWorkout(db, id)).toBeNull();
+    expect(screen).toHavePathname('/');
+  });
+});
+
 describe('Editing a finished Workout', () => {
   it('changes and adds Sets without starting a Rest Timer or notification', async () => {
     const db = createSeededTestDatabase();

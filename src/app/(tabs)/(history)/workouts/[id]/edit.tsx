@@ -1,4 +1,5 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { ActiveWorkoutScreen } from '@/components/active-workout/active-workout-screen';
@@ -12,13 +13,15 @@ import { useWorkoutView } from '@/hooks/use-active-workout';
 
 /**
  * Editing a finished Workout with the Active Workout's controls, which write as the lifter taps.
- * A finished Workout never starts the Rest Timer. Done tidies it up (Sets left incomplete are
- * dropped) and returns to the Workout. Opening it only reads.
+ * A finished Workout never starts the Rest Timer. Leaving, by Done or by going back, tidies it up
+ * (Sets left incomplete are dropped); with nothing completed it offers to keep editing or delete
+ * the Workout. Opening it only reads.
  */
 export default function EditWorkoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const workout = useWorkoutView(id);
-  const done = useDoneEditing(id);
+  // Only a finished Workout is being edited; the others just show a message.
+  const leave = useLeaveEditing(id, workout?.finishedAt != null ? workout.name : null);
 
   if (!workout || workout.finishedAt === null) {
     return (
@@ -39,7 +42,7 @@ export default function EditWorkoutScreen() {
         editing={{
           subtitle: workoutDateText(workout.startedAt),
           details: <WorkoutTimesButton workout={{ ...workout, finishedAt: workout.finishedAt }} />,
-          onDone: () => done(workout.name),
+          onDone: leave,
         }}
       />
     </>
@@ -47,33 +50,48 @@ export default function EditWorkoutScreen() {
 }
 
 /**
- * Done: saves the edits and shows the Workout. With nothing completed there is nothing to keep,
- * so it offers to delete the Workout instead.
+ * Every way out of the editor saves the edits first. Done shows the Workout; going back (or any
+ * other navigation away) carries on where it was going. With nothing completed there is nothing
+ * to keep, so leaving offers to keep editing or delete the Workout instead.
+ * `name` is the Workout being edited, or null when there is nothing to hold the lifter for.
+ * Returns Done's handler.
  */
-function useDoneEditing(id: string): (name: string) => void {
+function useLeaveEditing(id: string, name: string | null): () => void {
   const act = useAction();
-  const showWorkout = () => router.dismissTo({ pathname: '/workouts/[id]', params: { id } });
-  const offerToDelete = (name: string) =>
-    Alert.alert('Nothing logged', `${name} has no completed Sets. Complete a Set, or delete the Workout.`, [
-      { text: 'Keep editing', style: 'cancel' },
-      {
-        text: 'Delete Workout',
-        style: 'destructive',
-        onPress: () => {
-          router.dismissTo('/');
-          act((db) => deleteWorkout(db, id));
-        },
-      },
-    ]);
+  const navigation = useNavigation();
+  // Set once the edits are saved or the Workout deleted; the screen then lets the lifter go.
+  const [exit, setExit] = useState<(() => void) | null>(null);
 
-  return (name) => {
+  useEffect(() => {
+    exit?.();
+  }, [exit]);
+
+  const leave = (go: () => void) => {
     const saved = act(
       (db) => {
         saveWorkoutEdits(db, id);
         return true;
       },
-      { nothingLogged: () => offerToDelete(name) },
+      {
+        nothingLogged: () =>
+          Alert.alert('Nothing logged', `${name} has no completed Sets. Complete a Set, or delete the Workout.`, [
+            { text: 'Keep editing', style: 'cancel' },
+            {
+              text: 'Delete Workout',
+              style: 'destructive',
+              onPress: () =>
+                setExit(() => () => {
+                  router.dismissTo('/');
+                  act((db) => deleteWorkout(db, id));
+                }),
+            },
+          ]),
+      },
     );
-    if (saved) showWorkout();
+    if (saved) setExit(() => go);
   };
+
+  usePreventRemove(name !== null && exit === null, ({ data }) => leave(() => navigation.dispatch(data.action)));
+
+  return () => leave(() => router.dismissTo({ pathname: '/workouts/[id]', params: { id } }));
 }
