@@ -138,3 +138,56 @@ describe('Settings import', () => {
     );
   });
 });
+
+describe('A copy left from an earlier import', () => {
+  const NOTICE = 'A copy of your data from before an import is still saved.';
+
+  /** The app was closed after saving the copy and before the import finished. */
+  function leaveCopy(text: string) {
+    const file = beforeImportFile();
+    file.create();
+    file.writeSync(text);
+  }
+
+  beforeEach(() => {
+    if (beforeImportFile().exists) beforeImportFile().delete();
+  });
+
+  it('is not mentioned when there is no copy', async () => {
+    await renderApp(currentData(), '/settings');
+    expect(screen.queryByText(NOTICE)).toBeNull();
+  });
+
+  it('can be restored after the lifter confirms, which removes it', async () => {
+    const db = currentData();
+    leaveCopy(backupFromAnotherPhone());
+    const alert = jest.spyOn(Alert, 'alert');
+    await renderApp(db, '/settings');
+    expect(screen.getByText(NOTICE)).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Restore copy' }));
+    await act(async () => {});
+    expect(alert).toHaveBeenLastCalledWith('Replace all your data?', expect.any(String), expect.any(Array));
+    await tapAlertButton(alert, 'Replace');
+
+    expect(exerciseNames(db)).toContain('Plank Hold');
+    expect(exerciseNames(db)).not.toContain('Farmer Carry');
+    expect(beforeImportFile().exists).toBe(false);
+    expect(screen.queryByText(NOTICE)).toBeNull();
+  });
+
+  it('can be discarded after the lifter confirms, leaving the data as it is', async () => {
+    const db = currentData();
+    leaveCopy(backupFromAnotherPhone());
+    const alert = jest.spyOn(Alert, 'alert');
+    await renderApp(db, '/settings');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Discard copy' }));
+    expect(beforeImportFile().exists).toBe(true);
+    await tapAlertButton(alert, 'Discard');
+
+    expect(beforeImportFile().exists).toBe(false);
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    expect(exerciseNames(db)).toContain('Farmer Carry');
+  });
+});

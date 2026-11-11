@@ -16,7 +16,12 @@ import { exportSetsCsv } from '@/db/sets-csv';
 import { getSettings, updateSettings } from '@/db/settings';
 import { localDate } from '@/domain/local-date';
 import { useAction } from '@/hooks/use-action';
-import { removeBeforeImportCopy, saveBeforeImportCopy } from '@/io/before-import-copy';
+import {
+  hasBeforeImportCopy,
+  readBeforeImportCopy,
+  removeBeforeImportCopy,
+  saveBeforeImportCopy,
+} from '@/io/before-import-copy';
 import { pickTextFile } from '@/io/pick-text-file';
 import { shareTextFile, SharingUnavailable } from '@/io/share-text-file';
 
@@ -38,11 +43,12 @@ export default function SettingsScreen() {
   const changeSetting = useAction();
   const read = useReadOnTap();
   const writeOrThrow = useWrite();
-  const [exporting, setExporting] = useState(false);
-  const [importing, setImporting] = useState(false);
+  // One file operation at a time: exporting, or reading/replacing data for an import.
+  const [busy, setBusy] = useState<'exporting' | 'importing' | null>(null);
+  const [copySaved, setCopySaved] = useState(hasBeforeImportCopy);
 
   async function share(exportFile: () => Promise<void>) {
-    setExporting(true);
+    setBusy('exporting');
     try {
       await exportFile();
     } catch (error) {
@@ -53,15 +59,24 @@ export default function SettingsScreen() {
           : `Something went wrong writing the file: ${String(error)}`,
       );
     } finally {
-      setExporting(false);
+      setBusy(null);
     }
   }
 
   /** Picks a file and checks it before anything is written; only then asks to replace the data. */
-  async function chooseBackup() {
-    setImporting(true);
+  function chooseBackup() {
+    return confirmReplacement(pickTextFile);
+  }
+
+  /** Offers the copy saved before an earlier import, through the same checks as any backup. */
+  function restoreCopy() {
+    return confirmReplacement(readBeforeImportCopy);
+  }
+
+  async function confirmReplacement(readText: () => Promise<string | null>) {
+    setBusy('importing');
     try {
-      const text = await pickTextFile();
+      const text = await readText();
       if (text === null) return;
       const backup = readBackup(text);
       Alert.alert('Replace all your data?', describeReplacement(backup), [
@@ -71,22 +86,38 @@ export default function SettingsScreen() {
     } catch (error) {
       Alert.alert("Can't import", importFailure(error));
     } finally {
-      setImporting(false);
+      setBusy(null);
     }
+  }
+
+  function discardCopy() {
+    Alert.alert('Discard the copy?', 'The copy of your data from before an import will be deleted.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Discard',
+        style: 'destructive',
+        onPress: () => {
+          removeBeforeImportCopy();
+          setCopySaved(false);
+        },
+      },
+    ]);
   }
 
   /** Keeps a copy of the current data until the import (one transaction) has succeeded. */
   async function replaceWith(text: string) {
-    setImporting(true);
+    setBusy('importing');
     try {
       await saveBeforeImportCopy(JSON.stringify(read((db) => exportBackup(db, new Date()))));
+      setCopySaved(true);
       writeOrThrow((db) => importBackup(db, text));
       removeBeforeImportCopy();
+      setCopySaved(false);
       Alert.alert('Backup imported', 'Your Exercises, Routines, Workouts and settings now come from the backup.');
     } catch (error) {
       Alert.alert("Can't import", importFailure(error));
     } finally {
-      setImporting(false);
+      setBusy(null);
     }
   }
 
@@ -124,7 +155,7 @@ export default function SettingsScreen() {
         <ThemedText type="subtitle">Your data</ThemedText>
         <ActionButton
           label="Export backup"
-          disabled={exporting}
+          disabled={busy !== null}
           onPress={() =>
             share(() =>
               shareTextFile(
@@ -138,7 +169,7 @@ export default function SettingsScreen() {
         />
         <ActionButton
           label="Export Sets as CSV"
-          disabled={exporting}
+          disabled={busy !== null}
           onPress={() =>
             share(() =>
               shareTextFile(
@@ -150,7 +181,14 @@ export default function SettingsScreen() {
             )
           }
         />
-        <ActionButton label="Import backup" disabled={importing} destructive onPress={chooseBackup} />
+        <ActionButton label="Import backup" disabled={busy !== null} destructive onPress={chooseBackup} />
+        {copySaved && (
+          <View style={styles.section}>
+            <ThemedText themeColor="textSecondary">A copy of your data from before an import is still saved.</ThemedText>
+            <ActionButton label="Restore copy" disabled={busy !== null} destructive onPress={restoreCopy} />
+            <ActionButton label="Discard copy" disabled={busy !== null} onPress={discardCopy} />
+          </View>
+        )}
       </View>
     </Screen>
   );

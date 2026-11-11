@@ -17,3 +17,12 @@ export function removeBeforeImportCopy(): void {
   const file = copyFile();
   if (file.exists) file.delete();
 }
+
+/** Whether a copy is still saved: an import was interrupted, or failed and changed nothing. */
+export function hasBeforeImportCopy(): boolean {
+  return copyFile().exists;
+}
+
+export function readBeforeImportCopy(): Promise<string> {
+  return copyFile().text();
+}
