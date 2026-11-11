@@ -282,3 +282,27 @@ describe('After an app restart', () => {
     expect(screen.getByText('Rope')).toBeOnTheScreen();
   });
 });
+
+describe('Removing what is selected', () => {
+  it('shows the next Set to do after the selected Set is removed', async () => {
+    const db = await pushInProgress({ benchSetLogged: true });
+    await fireEvent.press(screen.getByRole('button', { name: 'Set 3' }));
+    expect(screen.getByText('Set 3 of 3')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove Set' }));
+
+    expect(getActiveWorkout(db)!.exercises[0].sets).toHaveLength(2);
+    expect(screen.getByText('Set 2 of 2')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Set 2' })).toBeSelected();
+  });
+
+  it('shows another Exercise after the selected one is removed', async () => {
+    await pushInProgress();
+    await openExerciseMenu('Lateral Raise (Dumbbell)');
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove Exercise' }));
+    await pressAlertButton('Remove');
+
+    expect(screen.getByRole('header', { name: 'Triceps Pushdown (Cable)' })).toBeOnTheScreen();
+    expect(screen.getByText('Set 1 of 3')).toBeOnTheScreen();
+  });
+});
