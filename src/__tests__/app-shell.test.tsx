@@ -28,6 +28,7 @@ describe('App shell', () => {
     ['/exercises/pull-up', false],
     ['/exercises/pull-up/edit', false],
     ['/settings', false],
+    ['/privacy-policy', false],
     ['/active-workout', false],
     ['/', true],
     ['/active-workout', true],

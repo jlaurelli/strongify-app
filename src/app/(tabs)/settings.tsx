@@ -1,3 +1,5 @@
+import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
@@ -189,6 +191,13 @@ export default function SettingsScreen() {
             <ActionButton label="Discard copy" disabled={busy !== null} onPress={discardCopy} />
           </View>
         )}
+      </View>
+
+      <View style={styles.section}>
+        <ThemedText type="subtitle">About</ThemedText>
+        <ThemedText>Strongify</ThemedText>
+        <ThemedText themeColor="textSecondary">Version {Constants.expoConfig?.version}</ThemedText>
+        <ActionButton label="Privacy Policy" onPress={() => router.push('/privacy-policy')} />
       </View>
     </Screen>
   );
