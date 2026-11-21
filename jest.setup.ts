@@ -66,3 +66,9 @@ jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(async () => true),
   shareAsync: jest.fn(async () => undefined),
 }));
+
+// expo-constants reads the app config embedded in a native build; tests read it from app.json.
+jest.mock('expo-constants', () => {
+  const actual = jest.requireActual<{ default: object }>('expo-constants');
+  return { __esModule: true, ...actual, default: { ...actual.default, expoConfig: jest.requireActual('./app.json').expo } };
+});

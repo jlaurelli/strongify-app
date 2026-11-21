@@ -2,6 +2,7 @@ import { fireEvent, screen } from 'expo-router/testing-library';
 import * as Notifications from 'expo-notifications';
 import * as ReactNative from 'react-native';
 
+import appConfig from '../../app.json';
 import { getSettings } from '@/db/settings';
 import { createSeededTestDatabase } from '@/db/testing/test-database';
 import { renderApp } from '@/testing/render-app';
@@ -52,6 +53,25 @@ describe('Settings', () => {
 
     expect(getSettings(db).theme).toBe('system');
     expect(screen.getByTestId('settings-screen')).toHaveStyle({ backgroundColor: '#ffffff' });
+  });
+
+  it('shows the app version in About', async () => {
+    await renderApp(createSeededTestDatabase(), '/settings');
+
+    expect(screen.getByText('About')).toBeOnTheScreen();
+    expect(screen.getByText('Strongify')).toBeOnTheScreen();
+    expect(screen.getByText(`Version ${appConfig.expo.version}`)).toBeOnTheScreen();
+  });
+
+  it('opens the Privacy Policy from About', async () => {
+    await renderApp(createSeededTestDatabase(), '/settings');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Privacy Policy' }));
+
+    expect(screen).toHavePathname('/privacy-policy');
+    expect(screen.getByRole('header', { name: 'No account, nothing collected' })).toBeOnTheScreen();
+    expect(screen.getByText(/Both are used only for the Rest Timer/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Android's Auto Backup may copy/)).toBeOnTheScreen();
   });
 });
 
