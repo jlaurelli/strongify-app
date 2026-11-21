@@ -56,7 +56,7 @@ describe('Settings', () => {
     expect(screen.getByTestId('settings-screen')).toHaveStyle({ backgroundColor: '#ffffff' });
   });
 
-  it('shows the app version in About', async () => {
+  it('shows the app name and version in About', async () => {
     await renderApp(createSeededTestDatabase(), '/settings');
 
     expect(screen.getByText('About')).toBeOnTheScreen();

@@ -198,7 +198,7 @@ export default function SettingsScreen() {
 
       <View style={styles.section}>
         <ThemedText type="subtitle">About</ThemedText>
-        <ThemedText>Strongify</ThemedText>
+        <ThemedText>{Constants.expoConfig?.name}</ThemedText>
         <ThemedText themeColor="textSecondary">Version {Constants.expoConfig?.version}</ThemedText>
         <ActionButton label="Privacy Policy" onPress={() => router.push('/privacy-policy')} />
       </View>
