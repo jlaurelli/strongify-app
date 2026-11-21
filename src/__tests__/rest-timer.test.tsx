@@ -8,6 +8,7 @@ import { exportBackup } from '@/db/backup';
 import { updateExercise } from '@/db/exercises';
 import { createSeededTestDatabase } from '@/db/testing/test-database';
 import { completeSet, getActiveWorkout, getWorkout, startWorkout, updateSet } from '@/db/workouts';
+import { DENIED, GRANTED, UNDETERMINED } from '@/testing/permission-responses';
 import { renderApp } from '@/testing/render-app';
 
 const T0 = new Date(2026, 10, 9, 18, 0, 0);
@@ -22,9 +23,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert');
   scheduled = new Map();
-  const granted = { granted: true, status: 'granted', canAskAgain: true, expires: 'never' } as const;
-  jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(granted as never);
-  jest.mocked(Notifications.requestPermissionsAsync).mockResolvedValue(granted as never);
+  jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(GRANTED);
+  jest.mocked(Notifications.requestPermissionsAsync).mockResolvedValue(GRANTED);
   jest.mocked(Notifications.scheduleNotificationAsync).mockImplementation(async ({ identifier, trigger }) => {
     const id = identifier ?? `n${scheduled.size}`;
     scheduled.set(id, new Date((trigger as { date: Date | number }).date));
@@ -192,7 +192,7 @@ describe('Rest Timer', () => {
 
 describe('Rest Timer notification permission', () => {
   it('is asked for on the first Rest Timer, after the Android channel exists', async () => {
-    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({ granted: false, status: 'undetermined', canAskAgain: true } as never);
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(UNDETERMINED);
     await showPushWorkout();
     await scheduledTimes();
     expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
@@ -207,9 +207,9 @@ describe('Rest Timer notification permission', () => {
   });
 
   it('when denied, leaves the countdown working and is not asked again', async () => {
-    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValueOnce({ granted: false, status: 'undetermined', canAskAgain: true } as never);
-    jest.mocked(Notifications.requestPermissionsAsync).mockResolvedValueOnce({ granted: false, status: 'denied', canAskAgain: true } as never);
-    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({ granted: false, status: 'denied', canAskAgain: true } as never);
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValueOnce(UNDETERMINED);
+    jest.mocked(Notifications.requestPermissionsAsync).mockResolvedValueOnce(DENIED);
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(DENIED);
     await startPushAndCompleteFirstSet();
     expect(await scheduledTimes()).toEqual([]);
 

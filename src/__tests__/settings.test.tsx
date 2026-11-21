@@ -5,6 +5,7 @@ import * as ReactNative from 'react-native';
 import appConfig from '../../app.json';
 import { getSettings } from '@/db/settings';
 import { createSeededTestDatabase } from '@/db/testing/test-database';
+import { DENIED, GRANTED } from '@/testing/permission-responses';
 import { renderApp } from '@/testing/render-app';
 
 describe('Settings', () => {
@@ -76,11 +77,8 @@ describe('Settings', () => {
 });
 
 describe('Settings Rest Timer alerts', () => {
-  const granted = { granted: true, status: 'granted', canAskAgain: true, expires: 'never' } as never;
-  const denied = { granted: false, status: 'denied', canAskAgain: true, expires: 'never' } as never;
-
   it('says nothing when Rest Timer alerts can arrive on time', async () => {
-    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(granted);
+    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(GRANTED);
     await renderApp(createSeededTestDatabase(), '/settings');
 
     expect(screen.queryByText(/may arrive late/)).not.toBeOnTheScreen();
@@ -88,8 +86,8 @@ describe('Settings Rest Timer alerts', () => {
   });
 
   it('when exact alarms are not allowed, explains and opens the setting', async () => {
-    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(denied);
-    jest.mocked(Notifications.requestExactAlarmPermissionsAsync).mockResolvedValueOnce(granted);
+    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(DENIED);
+    jest.mocked(Notifications.requestExactAlarmPermissionsAsync).mockResolvedValueOnce(GRANTED);
     await renderApp(createSeededTestDatabase(), '/settings');
     expect(await screen.findByText(/Rest Timer alerts may arrive late/)).toBeOnTheScreen();
 
@@ -100,8 +98,8 @@ describe('Settings Rest Timer alerts', () => {
   });
 
   it('keeps explaining when the lifter comes back without allowing them', async () => {
-    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(denied);
-    jest.mocked(Notifications.requestExactAlarmPermissionsAsync).mockResolvedValueOnce(denied);
+    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(DENIED);
+    jest.mocked(Notifications.requestExactAlarmPermissionsAsync).mockResolvedValueOnce(DENIED);
     await renderApp(createSeededTestDatabase(), '/settings');
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Allow on-time alerts' }));
