@@ -1,6 +1,6 @@
 # Strongify
 
-A personal strength-training log for Android, built with React Native and Expo. Plan sessions as Routines, log Workouts set by set in the gym, and track Personal Records over time. It works fully offline, for one lifter, with no account.
+A personal strength-training log for Android, built with React Native and Expo. Plan Workouts as Routines, log them set by set in the gym, and track Personal Records over time. It works fully offline, for one lifter, with no account.
 
 ## Features
 
