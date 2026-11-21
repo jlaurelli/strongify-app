@@ -223,7 +223,7 @@ describe('Rest Timer notification permission', () => {
 });
 
 describe('Rest Timer delivery', () => {
-  // expo-notifications schedules alarmClock best effort when Android doesn't allow exact alarms.
+  // expo-notifications schedules alarmClock best effort without On-time Alerts.
   it('asks for the notification to arrive on time', async () => {
     await startPushAndCompleteFirstSet();
     expect(await scheduledTimes()).toEqual([seconds(180)]);

@@ -99,7 +99,7 @@ Strongify is a fitness app: if Play asks, declare activity and fitness tracking 
 - **Government app:** No.
 - **Financial features:** None.
 - **COVID-19 contact tracing or status:** No.
-- **Exact alarm permission:** `app.json` declares only `SCHEDULE_EXACT_ALARM`, which needs no declaration; `USE_EXACT_ALARM` (restricted by Play to alarm and calendar apps) was deliberately removed. The Rest Timer still works when exact alarms are not allowed (denied by default on Android 14+), with alerts that may arrive late. Library permissions are merged in at build time, such as `POST_NOTIFICATIONS` from expo-notifications for the Rest Timer alert.
+- **Exact alarm permission:** `app.json` declares only `SCHEDULE_EXACT_ALARM`, which needs no declaration; `USE_EXACT_ALARM` (restricted by Play to alarm and calendar apps) was deliberately removed. The Rest Timer still works without On-time Alerts (this permission, denied by default on Android 14+), telling the lifter rest is over possibly late. Library permissions are merged in at build time, such as `POST_NOTIFICATIONS` from expo-notifications for the Rest Timer alert.
 
 ## Graphics
 

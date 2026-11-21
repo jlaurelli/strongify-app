@@ -79,7 +79,7 @@ Before a release that adds a migration, run `npm run db:snapshot-fixture` first 
 
 ### Play policy notes
 
-- `app.json` declares only the `SCHEDULE_EXACT_ALARM` permission (for the Rest Timer); libraries add their own at build time, such as `POST_NOTIFICATIONS` from expo-notifications. `USE_EXACT_ALARM` must not come back: Play restricts it to alarm and calendar apps. The Rest Timer works without exact alarms, which Android 14+ denies by default.
+- `app.json` declares only the `SCHEDULE_EXACT_ALARM` permission (for the Rest Timer); libraries add their own at build time, such as `POST_NOTIFICATIONS` from expo-notifications. `USE_EXACT_ALARM` must not come back: Play restricts it to alarm and calendar apps. The Rest Timer works without On-time Alerts (that permission), which Android 14+ denies by default.
 - No data is collected or shared (ADR 0003), which is what the Data safety answers in `docs/store-listing.md` rely on.
 
 ### Before an actual Play upload

@@ -4,22 +4,22 @@ import { AppState, StyleSheet, View } from 'react-native';
 import { ActionButton } from '@/components/action-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { allowNotifyingOnTime, canNotifyOnTime } from '@/io/rest-timer-notification';
+import { allowOnTimeAlerts, onTimeAlertsAllowed } from '@/io/rest-timer-notification';
 
 /**
- * Shown in Settings only when Android won't let the Rest Timer notification arrive on time
- * (exact alarms not allowed, the default on Android 14+): explains it and opens the system setting.
+ * Shown in Settings only when the phone doesn't allow On-time Alerts (the default on Android 14+):
+ * explains it and opens the system setting.
  */
-export function RestTimerAlertsSetting() {
-  const [onTime, setOnTime] = useState(true);
+export function OnTimeAlertsSetting() {
+  const [allowed, setAllowed] = useState(true);
 
   // Settings stays mounted as a tab, and the lifter can change the permission in the phone's own
   // settings, so it is checked again each time the app comes back to the foreground.
   useEffect(() => {
     let current = true;
     const check = () =>
-      void canNotifyOnTime().then((allowed) => {
-        if (current) setOnTime(allowed);
+      void onTimeAlertsAllowed().then((result) => {
+        if (current) setAllowed(result);
       });
     check();
     const subscription = AppState.addEventListener('change', (state) => {
@@ -33,20 +33,20 @@ export function RestTimerAlertsSetting() {
 
   async function allow() {
     try {
-      setOnTime(await allowNotifyingOnTime());
+      setAllowed(await allowOnTimeAlerts());
     } catch (error) {
-      console.warn('Could not open the exact alarm setting', error);
+      console.warn('Could not open the On-time Alerts setting', error);
     }
   }
 
-  if (onTime) return null;
+  if (allowed) return null;
   return (
     <View style={styles.section}>
-      <ThemedText type="subtitle">Rest Timer alerts</ThemedText>
+      <ThemedText type="subtitle">On-time Alerts</ThemedText>
       <ThemedText themeColor="textSecondary">
-        Rest Timer alerts may arrive late: this phone doesn’t let Strongify set exact alarms.
+        The Rest Timer may tell you rest is over late: this phone doesn’t allow On-time Alerts.
       </ThemedText>
-      <ActionButton label="Allow on-time alerts" onPress={allow} />
+      <ActionButton label="Allow On-time Alerts" onPress={allow} />
     </View>
   );
 }

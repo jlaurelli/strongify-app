@@ -5,7 +5,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { RestTimeStepper } from '@/components/rest-time-stepper';
-import { RestTimerAlertsSetting } from '@/components/rest-timer-alerts-setting';
+import { OnTimeAlertsSetting } from '@/components/on-time-alerts-setting';
 import { Screen } from '@/components/screen';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
@@ -154,7 +154,7 @@ export default function SettingsScreen() {
         />
       </View>
 
-      <RestTimerAlertsSetting />
+      <OnTimeAlertsSetting />
 
       <View style={styles.section}>
         <ThemedText type="subtitle">Your data</ThemedText>

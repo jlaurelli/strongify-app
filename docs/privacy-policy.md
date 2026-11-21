@@ -20,7 +20,7 @@ Android's Auto Backup may copy the app's data to your own Google account, so it 
 
 ## Permissions
 
-Strongify asks for permission to show notifications and to schedule exact alarms. Both are used only for the Rest Timer, to tell you when your Rest Time is over.
+Strongify asks for permission to show notifications and, on Android, to allow On-time Alerts (Android's exact alarm permission, shown as “Alarms & reminders”). Both are used only for the Rest Timer, to tell you when your Rest Time is over.
 
 ## Changes
 

@@ -76,25 +76,25 @@ describe('Settings', () => {
   });
 });
 
-describe('Settings Rest Timer alerts', () => {
-  it('says nothing when Rest Timer alerts can arrive on time', async () => {
+describe('Settings On-time Alerts', () => {
+  it('says nothing when On-time Alerts are allowed', async () => {
     jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(GRANTED);
     await renderApp(createSeededTestDatabase(), '/settings');
 
-    expect(screen.queryByText(/may arrive late/)).not.toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Allow on-time alerts' })).not.toBeOnTheScreen();
+    expect(screen.queryByText(/may tell you rest is over late/)).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Allow On-time Alerts' })).not.toBeOnTheScreen();
   });
 
-  it('when exact alarms are not allowed, explains and opens the setting', async () => {
+  it('when On-time Alerts are not allowed, explains and opens the setting', async () => {
     jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(DENIED);
     jest.mocked(Notifications.requestExactAlarmPermissionsAsync).mockResolvedValueOnce(GRANTED);
     await renderApp(createSeededTestDatabase(), '/settings');
-    expect(await screen.findByText(/Rest Timer alerts may arrive late/)).toBeOnTheScreen();
+    expect(await screen.findByText(/may tell you rest is over late/)).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Allow on-time alerts' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Allow On-time Alerts' }));
 
     expect(Notifications.requestExactAlarmPermissionsAsync).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(/may arrive late/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/may tell you rest is over late/)).not.toBeOnTheScreen();
   });
 
   it('keeps explaining when the lifter comes back without allowing them', async () => {
@@ -102,22 +102,22 @@ describe('Settings Rest Timer alerts', () => {
     jest.mocked(Notifications.requestExactAlarmPermissionsAsync).mockResolvedValueOnce(DENIED);
     await renderApp(createSeededTestDatabase(), '/settings');
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Allow on-time alerts' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Allow On-time Alerts' }));
 
-    expect(screen.getByText(/Rest Timer alerts may arrive late/)).toBeOnTheScreen();
+    expect(screen.getByText(/may tell you rest is over late/)).toBeOnTheScreen();
   });
 
   it('checks again when the lifter comes back to the app', async () => {
     jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(DENIED);
     await renderApp(createSeededTestDatabase(), '/settings');
-    expect(await screen.findByText(/Rest Timer alerts may arrive late/)).toBeOnTheScreen();
+    expect(await screen.findByText(/may tell you rest is over late/)).toBeOnTheScreen();
 
     // The lifter allows them from the phone's own settings, outside the app.
     jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(GRANTED);
     await act(async () => changeAppState('background'));
     await act(async () => changeAppState('active'));
 
-    expect(screen.queryByText(/may arrive late/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/may tell you rest is over late/)).not.toBeOnTheScreen();
   });
 });
 
