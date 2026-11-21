@@ -43,6 +43,7 @@
     "eslint-config-expo": "~58.0.4",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.15",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -53,7 +54,7 @@
     "test": "jest",
     "generate:catalog": "node ./scripts/generate-catalog.js",
     "db:generate": "drizzle-kit generate",
-    "db:snapshot-fixture": "node ./scripts/snapshot-migration-fixture.js",
+    "db:snapshot-fixture": "tsx ./scripts/snapshot-migration-fixture.ts",
     "typecheck": "node ./scripts/ensure-expo-env.js && tsc --noEmit",
     "check": "npm run typecheck && npm run lint && npm test",
     "prepare": "git config core.hooksPath .githooks",

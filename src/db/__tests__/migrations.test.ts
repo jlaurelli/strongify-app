@@ -3,7 +3,7 @@ import { getExercise, listExercises } from '../exercises';
 import { getRoutine, listRoutines } from '../routines';
 import { syncBuiltIns } from '../seed';
 import { getSettings } from '../settings';
-import { fixtureTags, migrationTags, openFixture, upgradeToLatest } from '../testing/upgrade-database';
+import { fixtureTags, migrationTags, openFixture, upgradeToLatest, type FixtureDatabase } from '../testing/upgrade-database';
 import { exerciseHistory, getActiveWorkout, getWorkout, listWorkouts, previousSets, workoutRecords } from '../workouts';
 
 /**
@@ -28,7 +28,7 @@ describe('upgrading an existing database', () => {
   });
 
   describe.each(fixtureTags())('from %s', (tag) => {
-    let db: ReturnType<typeof upgraded>;
+    let db: FixtureDatabase;
     beforeAll(() => {
       db = upgraded(tag);
     });
@@ -37,6 +37,12 @@ describe('upgrading an existing database', () => {
       const exercise = listExercises(db, { includeArchived: true }).find((e) => e.name === name);
       if (!exercise) throw new Error(`No Exercise called ${name}`);
       return exercise;
+    };
+
+    const workoutNamed = (name: string) => {
+      const workout = listWorkouts(db).find((w) => w.name === name);
+      if (!workout) throw new Error(`No Workout called ${name}`);
+      return workout;
     };
 
     it('keeps Settings', () => {
@@ -82,7 +88,7 @@ describe('upgrading an existing database', () => {
         { name: 'Bench and Dips', startedAt: at(5, 18), finishedAt: at(5, 19), notes: null, setCount: 5 },
         { name: 'Upper A', startedAt: at(2, 9), finishedAt: at(2, 10), notes: 'Felt strong', setCount: 7 },
       ]);
-      const upperA = listWorkouts(db).find((w) => w.name === 'Upper A')!;
+      const upperA = workoutNamed('Upper A');
       expect(upperA.routineId).toBe(listRoutines(db).find((r) => r.name === 'Upper A')!.id);
     });
 
@@ -119,7 +125,7 @@ describe('upgrading an existing database', () => {
     });
 
     it('keeps Workout Exercise notes', () => {
-      const benchAndDips = listWorkouts(db).find((w) => w.name === 'Bench and Dips')!;
+      const benchAndDips = workoutNamed('Bench and Dips');
       expect(getWorkout(db, benchAndDips.id).exercises.map((e) => [e.exercise.name, e.notes])).toEqual([
         ['Bench Press (Barbell)', null],
         ['Parallel Bar Dip', null],
@@ -129,7 +135,7 @@ describe('upgrading an existing database', () => {
     });
 
     it('keeps the Personal Records a Workout set', () => {
-      const benchAndDips = listWorkouts(db).find((w) => w.name === 'Bench and Dips')!;
+      const benchAndDips = workoutNamed('Bench and Dips');
       const records = Object.fromEntries(workoutRecords(db, benchAndDips.id).map((r) => [r.exercise.name, r.records]));
       expect(records['Bench Press (Barbell)']).toEqual([
         { type: 'heaviestWeight', weight: kg(62.5), reps: 3 },
