@@ -1,8 +1,11 @@
+import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { RestTimeStepper } from '@/components/rest-time-stepper';
+import { RestTimerAlertsSetting } from '@/components/rest-timer-alerts-setting';
 import { Screen } from '@/components/screen';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
@@ -151,6 +154,8 @@ export default function SettingsScreen() {
         />
       </View>
 
+      <RestTimerAlertsSetting />
+
       <View style={styles.section}>
         <ThemedText type="subtitle">Your data</ThemedText>
         <ActionButton
@@ -189,6 +194,13 @@ export default function SettingsScreen() {
             <ActionButton label="Discard copy" disabled={busy !== null} onPress={discardCopy} />
           </View>
         )}
+      </View>
+
+      <View style={styles.section}>
+        <ThemedText type="subtitle">About</ThemedText>
+        <ThemedText>Strongify</ThemedText>
+        <ThemedText themeColor="textSecondary">Version {Constants.expoConfig?.version}</ThemedText>
+        <ActionButton label="Privacy Policy" onPress={() => router.push('/privacy-policy')} />
       </View>
     </Screen>
   );
