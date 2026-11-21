@@ -59,7 +59,7 @@ The app is ready to build for Google Play but has not been published. Builds run
 
 | Profile | Output |
 | --- | --- |
-| `development` | Development build (dev client), internal distribution. Needs `npx expo install expo-dev-client` first; it is not installed yet |
+| `development` | Development build (dev client), internal distribution |
 | `preview` | Installable APK, internal distribution |
 | `production` | Signed AAB for Google Play |
 
