@@ -8,6 +8,7 @@
     "expo": "~58.0.26",
     "expo-constants": "~58.0.15",
     "expo-crypto": "~58.0.8",
+    "expo-dev-client": "~58.0.21",
     "expo-document-picker": "~58.0.5",
     "expo-file-system": "~58.0.13",
     "expo-font": "~58.0.11",
@@ -43,6 +44,7 @@
     "eslint-config-expo": "~58.0.4",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.15",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -53,7 +55,7 @@
     "test": "jest",
     "generate:catalog": "node ./scripts/generate-catalog.js",
     "db:generate": "drizzle-kit generate",
-    "db:snapshot-fixture": "node ./scripts/snapshot-migration-fixture.js",
+    "db:snapshot-fixture": "tsx ./scripts/snapshot-migration-fixture.ts",
     "typecheck": "node ./scripts/ensure-expo-env.js && tsc --noEmit",
     "check": "npm run typecheck && npm run lint && npm test",
     "prepare": "git config core.hooksPath .githooks",

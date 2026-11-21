@@ -1,6 +1,6 @@
 # Strongify
 
-A personal strength-training log for Android, built with React Native and Expo. Plan sessions as Routines, log Workouts set by set in the gym, and track Personal Records over time. It works fully offline, for one lifter, with no account.
+A personal strength-training log for Android, built with React Native and Expo. Plan Workouts as Routines, log them set by set in the gym, and track Personal Records over time. It works fully offline, for one lifter, with no account.
 
 ## Features
 
@@ -59,7 +59,7 @@ The app is ready to build for Google Play but has not been published. Builds run
 
 | Profile | Output |
 | --- | --- |
-| `development` | Development build (dev client), internal distribution. Needs `npx expo install expo-dev-client` first; it is not installed yet |
+| `development` | Development build (dev client), internal distribution |
 | `preview` | Installable APK, internal distribution |
 | `production` | Signed AAB for Google Play |
 
@@ -79,7 +79,7 @@ Before a release that adds a migration, run `npm run db:snapshot-fixture` first 
 
 ### Play policy notes
 
-- `app.json` declares only the `SCHEDULE_EXACT_ALARM` permission (for the Rest Timer); libraries add their own at build time, such as `POST_NOTIFICATIONS` from expo-notifications. `USE_EXACT_ALARM` must not come back: Play restricts it to alarm and calendar apps. The Rest Timer works without exact alarms, which Android 14+ denies by default.
+- `app.json` declares only the `SCHEDULE_EXACT_ALARM` permission (for the Rest Timer); libraries add their own at build time, such as `POST_NOTIFICATIONS` from expo-notifications. `USE_EXACT_ALARM` must not come back: Play restricts it to alarm and calendar apps. The Rest Timer works without On-time Alerts (that permission), which Android 14+ denies by default.
 - No data is collected or shared (ADR 0003), which is what the Data safety answers in `docs/store-listing.md` rely on.
 
 ### Before an actual Play upload

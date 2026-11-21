@@ -46,33 +46,34 @@ async function sync(restEndsAt: Date | null): Promise<void> {
       date: restEndsAt,
       channelId: CHANNEL_ID,
       // alarmClock (setAlarmClock()) arrives on time with the screen off, never deferred to save
-      // battery, but needs the exact alarm permission. Without it, bestEffort may arrive late.
-      delivery: (await canNotifyOnTime()) ? 'alarmClock' : 'bestEffort',
+      // battery. Without On-time Alerts, expo-notifications schedules it best effort instead,
+      // which may arrive late.
+      delivery: 'alarmClock',
     },
   });
 }
 
 /**
- * Whether Android lets the Rest Timer notification arrive exactly when rest ends. app.json declares
- * only SCHEDULE_EXACT_ALARM: Play restricts USE_EXACT_ALARM to alarm-clock and calendar apps.
+ * Whether the phone allows On-time Alerts. On Android they are the SCHEDULE_EXACT_ALARM permission,
+ * the only one app.json declares: Play restricts USE_EXACT_ALARM to alarm-clock and calendar apps.
  * SCHEDULE_EXACT_ALARM is granted on Android 12 and 13 but denied by default for new installs on
- * Android 14+, where the lifter can allow it from Settings (`allowNotifyingOnTime`). Always true on iOS.
+ * Android 14+, where the lifter can allow it from Settings (`allowOnTimeAlerts`). Always true on iOS.
  */
-export async function canNotifyOnTime(): Promise<boolean> {
+export async function onTimeAlertsAllowed(): Promise<boolean> {
   try {
     return (await Notifications.getExactAlarmPermissionsAsync()).granted;
   } catch (error) {
-    // Not knowing must not stop the notification: it is scheduled best effort instead.
-    console.warn('Could not check the exact alarm permission', error);
+    // Not knowing is treated as not allowed, so Settings offers the system setting.
+    console.warn('Could not check whether On-time Alerts are allowed', error);
     return false;
   }
 }
 
 /**
- * Opens the system screen where the lifter can allow exact alarms, and says whether they are
- * allowed once the lifter comes back. Revoking it there restarts the app, so this may never resolve.
+ * Opens the system screen where the lifter can allow On-time Alerts, and says whether they are
+ * allowed once the lifter comes back. Revoking them there restarts the app, so this may never resolve.
  */
-export async function allowNotifyingOnTime(): Promise<boolean> {
+export async function allowOnTimeAlerts(): Promise<boolean> {
   return (await Notifications.requestExactAlarmPermissionsAsync()).granted;
 }
 

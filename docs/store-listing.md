@@ -8,11 +8,11 @@ Copy and prepared answers for the Play Console, so publishing is a matter of pas
 
 **Short description** (80 characters max):
 
-> Offline strength-training log: plan Routines, log every Set, track your records.
+> Offline strength-training log: plan Routines, log Sets, see Personal Records.
 
 **Full description** (4000 characters max):
 
-> Strongify is a simple strength-training log for one lifter. Plan your sessions as Routines, log each Workout set by set in the gym, and watch your Personal Records grow. It works fully offline, with no account and no ads.
+> Strongify is a simple strength-training log for one lifter. Plan your Workouts as Routines, log each one Set by Set in the gym, and watch your Personal Records grow. It works fully offline, with no account and no ads.
 >
 > PLAN
 > • Start with 74 built-in Exercises and 4 starter Routines: Push, Pull, Legs and Full Body.
@@ -21,9 +21,9 @@ Copy and prepared answers for the Play Console, so publishing is a matter of pas
 >
 > LOG
 > • Start a Workout from a Routine or from scratch.
-> • Each Set is pre-filled from your Target Sets or from what you did last time, so a tap is often all it takes.
+> • Each Set is pre-filled from your Target Sets or from Previous, the matching Set from your previous Workout with that Exercise, so a tap is often all it takes.
 > • Log weight × reps, bodyweight × reps, weighted bodyweight (Added Load × reps) or a timed hold.
-> • Flag Warm-up Sets so they don't count towards your records.
+> • Flag Warm-up Sets so they don't count towards your Personal Records.
 > • A Rest Timer starts when you complete a Set: 3:00 by default, adjustable for each Exercise.
 >
 > PROGRESS
@@ -99,7 +99,7 @@ Strongify is a fitness app: if Play asks, declare activity and fitness tracking 
 - **Government app:** No.
 - **Financial features:** None.
 - **COVID-19 contact tracing or status:** No.
-- **Exact alarm permission:** `app.json` declares only `SCHEDULE_EXACT_ALARM`, which needs no declaration; `USE_EXACT_ALARM` (restricted by Play to alarm and calendar apps) was deliberately removed. The Rest Timer still works when exact alarms are not allowed (denied by default on Android 14+), with alerts that may arrive late. Library permissions are merged in at build time, such as `POST_NOTIFICATIONS` from expo-notifications for the Rest Timer alert.
+- **Exact alarm permission:** `app.json` declares only `SCHEDULE_EXACT_ALARM`, which needs no declaration; `USE_EXACT_ALARM` (restricted by Play to alarm and calendar apps) was deliberately removed. The Rest Timer still works without On-time Alerts (this permission, denied by default on Android 14+), telling the lifter rest is over possibly late. Library permissions are merged in at build time, such as `POST_NOTIFICATIONS` from expo-notifications for the Rest Timer alert.
 
 ## Graphics
 
