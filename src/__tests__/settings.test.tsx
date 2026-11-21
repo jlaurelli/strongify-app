@@ -1,4 +1,4 @@
-import { fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
 import * as Notifications from 'expo-notifications';
 import * as ReactNative from 'react-native';
 
@@ -106,4 +106,24 @@ describe('Settings Rest Timer alerts', () => {
 
     expect(screen.getByText(/Rest Timer alerts may arrive late/)).toBeOnTheScreen();
   });
+
+  it('checks again when the lifter comes back to the app', async () => {
+    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(DENIED);
+    await renderApp(createSeededTestDatabase(), '/settings');
+    expect(await screen.findByText(/Rest Timer alerts may arrive late/)).toBeOnTheScreen();
+
+    // The lifter allows them from the phone's own settings, outside the app.
+    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(GRANTED);
+    await act(async () => changeAppState('background'));
+    await act(async () => changeAppState('active'));
+
+    expect(screen.queryByText(/may arrive late/)).not.toBeOnTheScreen();
+  });
 });
+
+/** Tells every AppState listener the app moved to `state`, as the phone would. */
+function changeAppState(state: ReactNative.AppStateStatus) {
+  for (const [type, listener] of jest.mocked(ReactNative.AppState.addEventListener).mock.calls) {
+    if (type === 'change') listener(state);
+  }
+}

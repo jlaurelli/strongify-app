@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { ThemedText } from '@/components/themed-text';
@@ -13,13 +13,21 @@ import { allowNotifyingOnTime, canNotifyOnTime } from '@/io/rest-timer-notificat
 export function RestTimerAlertsSetting() {
   const [onTime, setOnTime] = useState(true);
 
+  // Settings stays mounted as a tab, and the lifter can change the permission in the phone's own
+  // settings, so it is checked again each time the app comes back to the foreground.
   useEffect(() => {
     let current = true;
-    void canNotifyOnTime().then((allowed) => {
-      if (current) setOnTime(allowed);
+    const check = () =>
+      void canNotifyOnTime().then((allowed) => {
+        if (current) setOnTime(allowed);
+      });
+    check();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
     });
     return () => {
       current = false;
+      subscription.remove();
     };
   }, []);
 
