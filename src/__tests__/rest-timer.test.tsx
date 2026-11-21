@@ -25,6 +25,7 @@ beforeEach(() => {
   const granted = { granted: true, status: 'granted', canAskAgain: true, expires: 'never' } as const;
   jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(granted as never);
   jest.mocked(Notifications.requestPermissionsAsync).mockResolvedValue(granted as never);
+  jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(granted as never);
   jest.mocked(Notifications.scheduleNotificationAsync).mockImplementation(async ({ identifier, trigger }) => {
     const id = identifier ?? `n${scheduled.size}`;
     scheduled.set(id, new Date((trigger as { date: Date | number }).date));
@@ -219,6 +220,35 @@ describe('Rest Timer notification permission', () => {
     expect(screen.getByLabelText('Rest Timer, 3:00 left')).toBeOnTheScreen();
     expect(await scheduledTimes()).toEqual([]);
     expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Rest Timer exact alarms', () => {
+  it('when allowed, schedules the notification to arrive on time', async () => {
+    await startPushAndCompleteFirstSet();
+    expect(await scheduledTimes()).toEqual([seconds(180)]);
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ trigger: expect.objectContaining({ delivery: 'alarmClock' }) }),
+    );
+  });
+
+  it('when not allowed, still schedules the notification, best effort', async () => {
+    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue({ granted: false, status: 'denied', canAskAgain: true, expires: 'never' } as never);
+    await startPushAndCompleteFirstSet();
+    expect(await scheduledTimes()).toEqual([seconds(180)]);
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ trigger: expect.objectContaining({ delivery: 'bestEffort' }) }),
+    );
+  });
+
+  it('when the check fails, still schedules the notification, best effort', async () => {
+    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockRejectedValue(new Error('unavailable'));
+    await startPushAndCompleteFirstSet();
+    expect(await scheduledTimes()).toEqual([seconds(180)]);
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ trigger: expect.objectContaining({ delivery: 'bestEffort' }) }),
+    );
+    expect(screen.getByLabelText('Rest Timer, 3:00 left')).toBeOnTheScreen();
   });
 });
 

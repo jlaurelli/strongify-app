@@ -45,13 +45,35 @@ async function sync(restEndsAt: Date | null): Promise<void> {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
       date: restEndsAt,
       channelId: CHANNEL_ID,
-      // setAlarmClock(): delivered on time with the screen off, never deferred to save battery.
-      // Needs an exact alarm permission, or Android falls back to best effort, which may arrive late.
-      // app.json declares USE_EXACT_ALARM (granted at install on Android 13+; Play restricts it to
-      // alarm apps, but Strongify is sideloaded) and SCHEDULE_EXACT_ALARM (granted by default on 12).
-      delivery: 'alarmClock',
+      // alarmClock (setAlarmClock()) arrives on time with the screen off, never deferred to save
+      // battery, but needs the exact alarm permission. Without it, bestEffort may arrive late.
+      delivery: (await canNotifyOnTime()) ? 'alarmClock' : 'bestEffort',
     },
   });
+}
+
+/**
+ * Whether Android lets the Rest Timer notification arrive exactly when rest ends. app.json declares
+ * only SCHEDULE_EXACT_ALARM: Play restricts USE_EXACT_ALARM to alarm-clock and calendar apps.
+ * SCHEDULE_EXACT_ALARM is granted on Android 12 and 13 but denied by default for new installs on
+ * Android 14+, where the lifter can allow it from Settings (`allowNotifyingOnTime`). Always true on iOS.
+ */
+export async function canNotifyOnTime(): Promise<boolean> {
+  try {
+    return (await Notifications.getExactAlarmPermissionsAsync()).granted;
+  } catch (error) {
+    // Not knowing must not stop the notification: it is scheduled best effort instead.
+    console.warn('Could not check the exact alarm permission', error);
+    return false;
+  }
+}
+
+/**
+ * Opens the system screen where the lifter can allow exact alarms, and says whether they are
+ * allowed once the lifter comes back. Revoking it there restarts the app, so this may never resolve.
+ */
+export async function allowNotifyingOnTime(): Promise<boolean> {
+  return (await Notifications.requestExactAlarmPermissionsAsync()).granted;
 }
 
 async function ensurePermission(): Promise<boolean> {

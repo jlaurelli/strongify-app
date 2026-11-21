@@ -1,4 +1,5 @@
 import { fireEvent, screen } from 'expo-router/testing-library';
+import * as Notifications from 'expo-notifications';
 import * as ReactNative from 'react-native';
 
 import { getSettings } from '@/db/settings';
@@ -51,5 +52,40 @@ describe('Settings', () => {
 
     expect(getSettings(db).theme).toBe('system');
     expect(screen.getByTestId('settings-screen')).toHaveStyle({ backgroundColor: '#ffffff' });
+  });
+});
+
+describe('Settings Rest Timer alerts', () => {
+  const granted = { granted: true, status: 'granted', canAskAgain: true, expires: 'never' } as never;
+  const denied = { granted: false, status: 'denied', canAskAgain: true, expires: 'never' } as never;
+
+  it('says nothing when Rest Timer alerts can arrive on time', async () => {
+    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(granted);
+    await renderApp(createSeededTestDatabase(), '/settings');
+
+    expect(screen.queryByText(/may arrive late/)).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Allow on-time alerts' })).not.toBeOnTheScreen();
+  });
+
+  it('when exact alarms are not allowed, explains and opens the setting', async () => {
+    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(denied);
+    jest.mocked(Notifications.requestExactAlarmPermissionsAsync).mockResolvedValueOnce(granted);
+    await renderApp(createSeededTestDatabase(), '/settings');
+    expect(await screen.findByText(/Rest Timer alerts may arrive late/)).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Allow on-time alerts' }));
+
+    expect(Notifications.requestExactAlarmPermissionsAsync).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/may arrive late/)).not.toBeOnTheScreen();
+  });
+
+  it('keeps explaining when the lifter comes back without allowing them', async () => {
+    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(denied);
+    jest.mocked(Notifications.requestExactAlarmPermissionsAsync).mockResolvedValueOnce(denied);
+    await renderApp(createSeededTestDatabase(), '/settings');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Allow on-time alerts' }));
+
+    expect(screen.getByText(/Rest Timer alerts may arrive late/)).toBeOnTheScreen();
   });
 });
