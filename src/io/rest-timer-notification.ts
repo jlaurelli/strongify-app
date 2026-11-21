@@ -46,8 +46,9 @@ async function sync(restEndsAt: Date | null): Promise<void> {
       date: restEndsAt,
       channelId: CHANNEL_ID,
       // alarmClock (setAlarmClock()) arrives on time with the screen off, never deferred to save
-      // battery, but needs the exact alarm permission. Without it, bestEffort may arrive late.
-      delivery: (await canNotifyOnTime()) ? 'alarmClock' : 'bestEffort',
+      // battery. Without Android's exact alarm permission, expo-notifications schedules it best
+      // effort instead, which may arrive late.
+      delivery: 'alarmClock',
     },
   });
 }
@@ -62,7 +63,7 @@ export async function canNotifyOnTime(): Promise<boolean> {
   try {
     return (await Notifications.getExactAlarmPermissionsAsync()).granted;
   } catch (error) {
-    // Not knowing must not stop the notification: it is scheduled best effort instead.
+    // Not knowing is treated as not allowed, so Settings offers the system setting.
     console.warn('Could not check the exact alarm permission', error);
     return false;
   }
