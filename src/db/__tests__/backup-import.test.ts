@@ -224,7 +224,7 @@ describe('JSON import', () => {
       [
         'a finished Workout with an incomplete Set',
         (db) => editedBackup(db, (b) => (b.workouts[0].exercises[1].sets[0].completedAt = null)),
-        /workouts\[0\] "Bench day" is finished but workouts\[0\]\.exercises\[1\]\.sets\[0\] is not completed/,
+        /workouts\[0\] "Bench day" is finished but has incomplete Sets \(workouts\[0\]\.exercises\[1\]\.sets\[0\]\)/,
       ],
       [
         'a completed weight × reps Set without reps',

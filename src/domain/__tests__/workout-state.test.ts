@@ -14,6 +14,6 @@ describe('workoutState', () => {
     ['a finished Workout with an incomplete Set', 'beingEdited', finished, [completed, incomplete]],
     ['a finished Workout with only incomplete Sets', 'beingEdited', finished, [incomplete]],
   ] as const)('%s is %s', (_, expected, finishedAt, sets) => {
-    expect(workoutState({ finishedAt }, sets)).toBe(expected);
+    expect(workoutState({ finishedAt, exercises: [{ sets }] })).toBe(expected);
   });
 });

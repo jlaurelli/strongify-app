@@ -1,7 +1,7 @@
 import { isExerciseNameAvailable, type ExerciseKind } from '@/domain/exercise';
 import { customisedStateProblem, type CustomisedFlags } from '@/domain/customised';
 import type { WeightUnit } from '@/domain/weight';
-import { workoutState } from '@/domain/workout-state';
+import { firstIncompleteSet } from '@/domain/workout-state';
 
 import {
   BACKUP_FORMAT,
@@ -245,13 +245,12 @@ function readWorkout(value: unknown, path: string): BackupWorkout {
   if (workout.finishedAt !== null && workout.restEndsAt !== null) {
     throw invalid(`${field(path, 'restEndsAt')} must be null on a finished Workout, which has no Rest Timer`);
   }
-  const sets = workout.exercises.flatMap((e) => e.sets.map((s) => ({ completedAt: optionalDate(s.completedAt) })));
-  if (workoutState({ finishedAt: optionalDate(workout.finishedAt) }, sets) === 'beingEdited') {
-    // Export never writes a Workout Being Edited, and a finished one stored with incomplete Sets would be trimmed on launch.
-    const j = workout.exercises.findIndex((e) => e.sets.some((s) => s.completedAt === null));
-    const k = workout.exercises[j].sets.findIndex((s) => s.completedAt === null);
-    const setPath = `${field(path, 'exercises')}[${j}].sets[${k}]`;
-    throw invalid(`${path} "${workout.name}" is finished but ${setPath} is not completed`);
+  // A finished Workout with an incomplete Set is Being Edited. Export never writes one, and one
+  // stored with incomplete Sets would be trimmed on launch.
+  const incomplete = workout.finishedAt === null ? null : firstIncompleteSet(workout);
+  if (incomplete) {
+    const setPath = `${field(path, 'exercises')}[${incomplete.exerciseIndex}].sets[${incomplete.setIndex}]`;
+    throw invalid(`${path} "${workout.name}" is finished but has incomplete Sets (${setPath})`);
   }
   return workout;
 }

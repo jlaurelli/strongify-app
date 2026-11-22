@@ -1,7 +1,7 @@
 import { asc } from 'drizzle-orm';
 
 import type { ExerciseKind } from '@/domain/exercise';
-import { workoutState } from '@/domain/workout-state';
+import { completedSets, workoutState } from '@/domain/workout-state';
 
 import type { Database } from './database';
 import * as schema from './schema';
@@ -143,9 +143,9 @@ function exportWorkouts(db: Database): BackupWorkout[] {
           workoutExercise,
           sets: setRows.filter((s) => s.workoutExerciseId === workoutExercise.id),
         }));
-      if (workoutState(w, exercises.flatMap((e) => e.sets)) === 'beingEdited') {
+      if (workoutState({ ...w, exercises }) === 'beingEdited') {
         exercises = exercises
-          .map((e) => ({ ...e, sets: e.sets.filter((s) => s.completedAt !== null) }))
+          .map((e) => ({ ...e, sets: completedSets(e.sets) }))
           .filter((e) => e.sets.length > 0);
         if (exercises.length === 0) return [];
       }

@@ -7,11 +7,37 @@
  */
 export type WorkoutState = 'active' | 'finished' | 'beingEdited';
 
-/** The state of a Workout, from its finished time and every one of its Sets. */
-export function workoutState(
-  workout: { finishedAt: Date | null },
-  sets: readonly { completedAt: Date | null }[],
-): WorkoutState {
-  if (workout.finishedAt === null) return 'active';
-  return sets.some((set) => set.completedAt === null) ? 'beingEdited' : 'finished';
+/** A time as stored (a Date) or as written in a Backup (an ISO string). */
+type Moment = Date | string;
+
+type StateSet = { completedAt: Moment | null };
+type LoadedWorkout = { finishedAt: Moment | null; exercises: readonly { sets: readonly StateSet[] }[] };
+
+/** Whether this is the Active Workout. Needs only the Workout itself, not its Sets. */
+export function isActive(workout: { finishedAt: Moment | null }): boolean {
+  return workout.finishedAt === null;
+}
+
+export function isCompleted(set: StateSet): boolean {
+  return set.completedAt !== null;
+}
+
+/** The completed Sets, in order: what counts toward history and progress. */
+export function completedSets<S extends StateSet>(sets: readonly S[]): S[] {
+  return sets.filter(isCompleted);
+}
+
+/** Where the Workout's first incomplete Set is, or null when every Set is completed. */
+export function firstIncompleteSet(workout: LoadedWorkout): { exerciseIndex: number; setIndex: number } | null {
+  for (const [exerciseIndex, exercise] of workout.exercises.entries()) {
+    const setIndex = exercise.sets.findIndex((set) => !isCompleted(set));
+    if (setIndex !== -1) return { exerciseIndex, setIndex };
+  }
+  return null;
+}
+
+/** The state of a Workout, from its finished time and the Sets of each of its Exercises. */
+export function workoutState(workout: LoadedWorkout): WorkoutState {
+  if (isActive(workout)) return 'active';
+  return firstIncompleteSet(workout) ? 'beingEdited' : 'finished';
 }
