@@ -68,6 +68,22 @@ describe('exercises', () => {
     expect(listExercises(db, { includeArchived: true }).map((e) => e.id)).toContain('plank');
   });
 
+  it('leaves an Archived custom Exercise not Customised', () => {
+    const db = createSeededTestDatabase();
+    const id = createExercise(db, { name: 'Used', kind: 'weightReps' });
+    addExerciseToWorkout(db, startWorkout(db, { now: new Date() }), id);
+    removeExercise(db, id);
+    expect(getExercise(db, id)).toMatchObject({ builtIn: false, archived: true, customised: false });
+  });
+
+  it('keeps an unarchived built-in Customised, so an app update still leaves it alone', () => {
+    const db = createSeededTestDatabase();
+    removeExercise(db, 'plank');
+    unarchiveExercise(db, 'plank');
+    syncBuiltIns(db);
+    expect(getExercise(db, 'plank')).toMatchObject({ builtIn: true, archived: false, customised: true });
+  });
+
   it('refuses to unarchive an Exercise whose name has since been reused', () => {
     const db = createSeededTestDatabase();
     removeExercise(db, 'plank');
