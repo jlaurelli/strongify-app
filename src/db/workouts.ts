@@ -6,7 +6,7 @@ import { placeholderFor } from '@/domain/placeholder';
 import { structureChanged } from '@/domain/routine-structure';
 import type { Weight } from '@/domain/weight';
 import { defaultWorkoutName } from '@/domain/workout-name';
-import { completedSets, isActive, isCompleted, workoutState } from '@/domain/workout-state';
+import { completedSets, isCompleted, isFinished, workoutState } from '@/domain/workout-state';
 
 import type { Database, ExerciseRow, SetRow, WorkoutRow } from './database';
 import { getExercise } from './exercises';
@@ -416,7 +416,7 @@ export function updateSet(
 
 /** `now` for an Active Workout; for a finished one, the nearest moment within it. */
 function withinWorkout(workout: WorkoutRow, now: Date): Date {
-  if (workout.finishedAt === null) return now;
+  if (!isFinished(workout)) return now;
   if (now > workout.finishedAt) return workout.finishedAt;
   if (now < workout.startedAt) return workout.startedAt;
   return now;
@@ -442,7 +442,7 @@ export function completeSet(db: Database, setId: string, now: Date): void {
       .where(eq(schema.sets.id, setId))
       .run();
 
-    if (isActive(workout)) {
+    if (!isFinished(workout)) {
       const restSeconds = exercise.restSeconds ?? getSettings(tx).defaultRestSeconds;
       tx.update(schema.workouts)
         .set({ restEndsAt: new Date(now.getTime() + restSeconds * 1000) })

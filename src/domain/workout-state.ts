@@ -13,9 +13,14 @@ type Moment = Date | string;
 type StateSet = { completedAt: Moment | null };
 type LoadedWorkout = { finishedAt: Moment | null; exercises: readonly { sets: readonly StateSet[] }[] };
 
-/** Whether this is the Active Workout. Needs only the Workout itself, not its Sets. */
-export function isActive(workout: { finishedAt: Moment | null }): boolean {
-  return workout.finishedAt === null;
+/**
+ * Whether the Workout is finished (perhaps Being Edited) rather than Active. Needs only the
+ * Workout itself, not its Sets.
+ */
+export function isFinished<W extends { finishedAt: Moment | null }>(
+  workout: W,
+): workout is W & { finishedAt: NonNullable<W['finishedAt']> } {
+  return workout.finishedAt !== null;
 }
 
 export function isCompleted(set: StateSet): boolean {
@@ -38,6 +43,6 @@ export function firstIncompleteSet(workout: LoadedWorkout): { exerciseIndex: num
 
 /** The state of a Workout, from its finished time and the Sets of each of its Exercises. */
 export function workoutState(workout: LoadedWorkout): WorkoutState {
-  if (isActive(workout)) return 'active';
+  if (!isFinished(workout)) return 'active';
   return firstIncompleteSet(workout) ? 'beingEdited' : 'finished';
 }
