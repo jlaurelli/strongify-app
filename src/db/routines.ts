@@ -1,7 +1,9 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 
+import { customisedAfterLifterChange } from '@/domain/customised';
+
 import type { Database, ExerciseRow, RoutineRow } from './database';
-import { notFound, RuleViolation } from './errors';
+import { assertValidCustomisedState, notFound, RuleViolation } from './errors';
 import { newId } from './ids';
 import * as schema from './schema';
 import { columnsOf, EMPTY_SET_VALUES, valuesOf, type SetValues } from './set-values';
@@ -79,10 +81,9 @@ export function createRoutine(db: Database, content: RoutineContent): string {
 export function saveRoutine(db: Database, id: string, content: RoutineContent): void {
   db.transaction((tx) => {
     const routine = getRoutine(tx, id);
-    tx.update(schema.routines)
-      .set({ name: routineName(content), customised: routine.builtIn || routine.customised })
-      .where(eq(schema.routines.id, id))
-      .run();
+    const changes = { name: routineName(content), customised: customisedAfterLifterChange(routine) };
+    assertValidCustomisedState('Routine', { ...routine, ...changes });
+    tx.update(schema.routines).set(changes).where(eq(schema.routines.id, id)).run();
     tx.delete(schema.routineExercises).where(eq(schema.routineExercises.routineId, id)).run();
     insertContents(tx, id, content);
   });
@@ -97,10 +98,9 @@ export function removeRoutine(db: Database, id: string): 'archived' | 'deleted' 
     const routine = getRoutine(tx, id);
     const used = tx.select({ id: schema.workouts.id }).from(schema.workouts).where(eq(schema.workouts.routineId, id)).get();
     if (routine.builtIn || used) {
-      tx.update(schema.routines)
-        .set({ archived: true, customised: routine.builtIn || routine.customised })
-        .where(eq(schema.routines.id, id))
-        .run();
+      const changes = { archived: true, customised: customisedAfterLifterChange(routine) };
+      assertValidCustomisedState('Routine', { ...routine, ...changes });
+      tx.update(schema.routines).set(changes).where(eq(schema.routines.id, id)).run();
       return 'archived';
     }
     tx.delete(schema.routines).where(eq(schema.routines.id, id)).run();

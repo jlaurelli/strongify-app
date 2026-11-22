@@ -1,4 +1,4 @@
-import { isCustomised, isValidCustomisedState } from '../customised';
+import { customisedAfterLifterChange, customisedStateProblem, isCustomised } from '../customised';
 
 describe('isCustomised', () => {
   it.each([
@@ -10,17 +10,24 @@ describe('isCustomised', () => {
   });
 });
 
-describe('isValidCustomisedState', () => {
+describe('customisedAfterLifterChange', () => {
+  it('makes a built-in Customised and leaves a custom one not Customised', () => {
+    expect(customisedAfterLifterChange({ builtIn: true })).toBe(true);
+    expect(customisedAfterLifterChange({ builtIn: false })).toBe(false);
+  });
+});
+
+describe('customisedStateProblem', () => {
   it.each([
-    [true, false, false, false],
-    [true, false, false, true],
-    [false, false, true, false],
-    [false, false, true, true],
-    [true, true, false, false],
-    [false, true, false, true],
-    [true, true, true, false],
-    [true, true, true, true],
+    [null, false, false, false],
+    [null, false, false, true],
+    ['is custom but marked Customised', false, true, false],
+    ['is custom but marked Customised', false, true, true],
+    [null, true, false, false],
+    ['is an Archived built-in but not Customised', true, false, true],
+    [null, true, true, false],
+    [null, true, true, true],
   ] as const)('is %s for builtIn %s, customised %s, archived %s', (expected, builtIn, customised, archived) => {
-    expect(isValidCustomisedState({ builtIn, customised, archived })).toBe(expected);
+    expect(customisedStateProblem({ builtIn, customised, archived })).toBe(expected);
   });
 });

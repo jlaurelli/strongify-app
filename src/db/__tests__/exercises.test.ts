@@ -9,6 +9,7 @@ import {
   unarchiveExercise,
   updateExercise,
 } from '../exercises';
+import * as schema from '../schema';
 import { syncBuiltIns } from '../seed';
 import { createSeededTestDatabase } from '../testing/test-database';
 import { addExerciseToWorkout, startWorkout } from '../workouts';
@@ -82,6 +83,22 @@ describe('exercises', () => {
     unarchiveExercise(db, 'plank');
     syncBuiltIns(db);
     expect(getExercise(db, 'plank')).toMatchObject({ builtIn: true, archived: false, customised: true });
+  });
+
+  it('leaves an edited custom Exercise not Customised, even one stored as Customised by an older version', () => {
+    const db = createSeededTestDatabase();
+    db.insert(schema.exercises).values({ id: 'zercher', name: 'Zercher Squat', kind: 'weightReps', customised: true }).run();
+    updateExercise(db, 'zercher', { restSeconds: 90 });
+    expect(getExercise(db, 'zercher')).toMatchObject({ builtIn: false, customised: false });
+  });
+
+  it('refuses a change that would leave an Exercise with an invalid Customised state', () => {
+    const db = createSeededTestDatabase();
+    db.insert(schema.exercises)
+      .values({ id: 'zercher', name: 'Zercher Squat', kind: 'weightReps', customised: true, archived: true })
+      .run();
+    expect(() => unarchiveExercise(db, 'zercher')).toThrow(violation('invalidCustomisedState'));
+    expect(getExercise(db, 'zercher')).toMatchObject({ archived: true });
   });
 
   it('refuses to unarchive an Exercise whose name has since been reused', () => {

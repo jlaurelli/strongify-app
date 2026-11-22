@@ -1,9 +1,10 @@
 import { asc, eq, sql } from 'drizzle-orm';
 
+import { customisedAfterLifterChange } from '@/domain/customised';
 import { isExerciseNameAvailable, type ExerciseKind } from '@/domain/exercise';
 
 import type { Database, ExerciseRow } from './database';
-import { notFound, RuleViolation } from './errors';
+import { assertValidCustomisedState, notFound, RuleViolation } from './errors';
 import { newId } from './ids';
 import * as schema from './schema';
 
@@ -47,7 +48,7 @@ export function updateExercise(
 ): void {
   db.transaction((tx) => {
     const exercise = getExercise(tx, id);
-    const changes: Partial<ExerciseRow> = { customised: exercise.builtIn || exercise.customised };
+    const changes: Partial<ExerciseRow> = { customised: customisedAfterLifterChange(exercise) };
 
     if (patch.name !== undefined) {
       changes.name = patch.name.trim();
@@ -61,6 +62,7 @@ export function updateExercise(
     }
     if (patch.restSeconds !== undefined) changes.restSeconds = patch.restSeconds;
 
+    assertValidCustomisedState('Exercise', { ...exercise, ...changes });
     tx.update(schema.exercises).set(changes).where(eq(schema.exercises.id, id)).run();
   });
 }
@@ -73,10 +75,9 @@ export function removeExercise(db: Database, id: string): 'archived' | 'deleted'
   return db.transaction((tx) => {
     const exercise = getExercise(tx, id);
     if (exercise.builtIn || isReferenced(tx, id)) {
-      tx.update(schema.exercises)
-        .set({ archived: true, customised: exercise.builtIn || exercise.customised })
-        .where(eq(schema.exercises.id, id))
-        .run();
+      const changes = { archived: true, customised: customisedAfterLifterChange(exercise) };
+      assertValidCustomisedState('Exercise', { ...exercise, ...changes });
+      tx.update(schema.exercises).set(changes).where(eq(schema.exercises.id, id)).run();
       return 'archived';
     }
     tx.delete(schema.exercises).where(eq(schema.exercises.id, id)).run();
@@ -88,6 +89,7 @@ export function unarchiveExercise(db: Database, id: string): void {
   db.transaction((tx) => {
     const exercise = getExercise(tx, id);
     assertNameAvailable(tx, exercise.name, id);
+    assertValidCustomisedState('Exercise', { ...exercise, archived: false });
     tx.update(schema.exercises).set({ archived: false }).where(eq(schema.exercises.id, id)).run();
   });
 }

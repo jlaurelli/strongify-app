@@ -1,5 +1,5 @@
 import { isExerciseNameAvailable, type ExerciseKind } from '@/domain/exercise';
-import { isValidCustomisedState, type CustomisedFlags } from '@/domain/customised';
+import { customisedStateProblem, type CustomisedFlags } from '@/domain/customised';
 import type { WeightUnit } from '@/domain/weight';
 import { workoutState } from '@/domain/workout-state';
 
@@ -307,11 +307,10 @@ function checkRelations(backup: Backup): void {
   }
 }
 
-/** An Exercise or Routine whose flags make sense together (see `isValidCustomisedState`). */
+/** An Exercise or Routine whose flags make sense together (see `customisedStateProblem`). */
 function checkCustomisedState(exerciseOrRoutine: CustomisedFlags & { name: string }, path: string): void {
-  if (isValidCustomisedState(exerciseOrRoutine)) return;
-  const problem = exerciseOrRoutine.builtIn ? 'is an Archived built-in but not Customised' : 'is custom but marked Customised';
-  throw invalid(`${path} "${exerciseOrRoutine.name}" ${problem}`);
+  const problem = customisedStateProblem(exerciseOrRoutine);
+  if (problem) throw invalid(`${path} "${exerciseOrRoutine.name}" ${problem}`);
 }
 
 function deleteEverything(db: Database): void {
