@@ -1,5 +1,6 @@
 import { isExerciseNameAvailable, type ExerciseKind } from '@/domain/exercise';
 import type { WeightUnit } from '@/domain/weight';
+import { workoutState } from '@/domain/workout-state';
 
 import {
   BACKUP_FORMAT,
@@ -42,7 +43,8 @@ export function importBackup(db: Database, text: string): void {
  * every required field present with the right type, no unknown fields, enums from their lists,
  * unique ids, every reference pointing at a record in the same Backup, and the rules the app
  * enforces on its own data (non-empty names, unique active Exercise names, one Active Workout,
- * valid times, no Rest Timer on a finished Workout, completed Sets that fit their Exercise Kind).
+ * valid times, no Rest Timer on a finished Workout, no incomplete Sets in a finished Workout,
+ * completed Sets that fit their Exercise Kind).
  * Throws a RuleViolation ('invalidBackup') whose message says where the file is wrong.
  */
 export function readBackup(text: string): Backup {
@@ -240,6 +242,14 @@ function readWorkout(value: unknown, path: string): BackupWorkout {
   }
   if (workout.finishedAt !== null && workout.restEndsAt !== null) {
     throw invalid(`${field(path, 'restEndsAt')} must be null on a finished Workout, which has no Rest Timer`);
+  }
+  const sets = workout.exercises.flatMap((e) => e.sets.map((s) => ({ completedAt: optionalDate(s.completedAt) })));
+  if (workoutState({ finishedAt: optionalDate(workout.finishedAt) }, sets) === 'beingEdited') {
+    // Export never writes a Workout Being Edited, and a finished one stored with incomplete Sets would be trimmed on launch.
+    const j = workout.exercises.findIndex((e) => e.sets.some((s) => s.completedAt === null));
+    const k = workout.exercises[j].sets.findIndex((s) => s.completedAt === null);
+    const setPath = `${field(path, 'exercises')}[${j}].sets[${k}]`;
+    throw invalid(`${path} "${workout.name}" is finished but ${setPath} is not completed`);
   }
   return workout;
 }

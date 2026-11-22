@@ -13,6 +13,7 @@ import {
   completeSet,
   getWorkout,
   logPastWorkout,
+  saveWorkoutEdits,
   setWorkoutExerciseNotes,
   startWorkout,
   updateSet,
@@ -49,6 +50,7 @@ function databaseWithHistory() {
   const secondSetId = addSet(db, workoutExerciseId);
   updateSet(db, secondSetId, { load: 227.5, reps: 5 });
   completeSet(db, secondSetId, at(2, 9, 10));
+  saveWorkoutEdits(db, workoutId);
 
   const activeId = startWorkout(db, { routineId: 'pull', now: at(3, 18) });
   const activeSetId = getWorkout(db, activeId).exercises[0].sets[0].id;
@@ -82,6 +84,24 @@ describe('JSON import', () => {
     importBackup(db, JSON.stringify(original));
 
     expect(exportBackup(db, exportedAt)).toStrictEqual(original);
+  });
+
+  it('restores a backup exported while a Workout was Being Edited, with only its completed Sets', () => {
+    const db = databaseWithHistory();
+    const editedId = logPastWorkout(db, { name: 'Leg day', routineId: 'legs', startedAt: at(1, 9), finishedAt: at(1, 10) });
+    const [doneId] = getWorkout(db, editedId).exercises[0].sets.map((s) => s.id);
+    updateSet(db, doneId, { load: 100, reps: 5 });
+    completeSet(db, doneId, at(1, 9, 5));
+    logPastWorkout(db, { name: 'Nothing done', routineId: 'push', startedAt: at(1, 12), finishedAt: at(1, 13) });
+    const original = exportBackup(db, exportedAt);
+
+    const restored = createSeededTestDatabase();
+    importBackup(restored, JSON.stringify(original));
+
+    expect(exportBackup(restored, exportedAt)).toStrictEqual(original);
+    const leg = getWorkout(restored, editedId);
+    expect(leg.exercises.map((e) => e.sets.map((s) => s.completedAt))).toEqual([[at(1, 9, 5)]]);
+    expect(original.workouts.map((w) => w.name)).not.toContain('Nothing done');
   });
 
   it('restores built-ins that are missing from the backup', () => {
@@ -153,6 +173,11 @@ describe('JSON import', () => {
         'a Rest Timer on a finished Workout',
         (db) => editedBackup(db, (b) => (b.workouts[0].restEndsAt = '2026-11-02T09:03:00.000Z')),
         /workouts\[0\]\.restEndsAt/,
+      ],
+      [
+        'a finished Workout with an incomplete Set',
+        (db) => editedBackup(db, (b) => (b.workouts[0].exercises[1].sets[0].completedAt = null)),
+        /workouts\[0\] "Bench day" is finished but workouts\[0\]\.exercises\[1\]\.sets\[0\] is not completed/,
       ],
       [
         'a completed weight × reps Set without reps',
