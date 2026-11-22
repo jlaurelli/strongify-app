@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, lt, ne, notExists, or, type SQL } from 'drizzle-orm';
 
 import type { ExerciseKind, LoggedSet } from '@/domain/exercise';
 import { newPersonalRecords, type PersonalRecord } from '@/domain/personal-records';
@@ -263,18 +263,22 @@ export function tidyAbandonedEdits(db: Database): void {
 
 /** Candidates for the launch tidy, found in SQL so launch doesn't load every Workout. */
 function finishedWithIncompleteOrNoSets(db: Database): { id: string }[] {
-  const setsWhere = (completed: 'is null' | 'is not null') =>
-    sql`select 1 from ${schema.sets} join ${schema.workoutExercises}
-      on ${schema.sets.workoutExerciseId} = ${schema.workoutExercises.id}
-      where ${schema.workoutExercises.workoutId} = ${schema.workouts.id}
-      and ${schema.sets.completedAt} ${sql.raw(completed)}`;
+  const setsOfWorkoutWhere = (completed: SQL) =>
+    db
+      .select({ id: schema.sets.id })
+      .from(schema.sets)
+      .innerJoin(schema.workoutExercises, eq(schema.sets.workoutExerciseId, schema.workoutExercises.id))
+      .where(and(eq(schema.workoutExercises.workoutId, schema.workouts.id), completed));
   return db
     .select({ id: schema.workouts.id })
     .from(schema.workouts)
     .where(
       and(
         isNotNull(schema.workouts.finishedAt),
-        sql`(exists (${setsWhere('is null')}) or not exists (${setsWhere('is not null')}))`,
+        or(
+          exists(setsOfWorkoutWhere(isNull(schema.sets.completedAt))),
+          notExists(setsOfWorkoutWhere(isNotNull(schema.sets.completedAt))),
+        ),
       ),
     )
     .all();
