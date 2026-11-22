@@ -268,7 +268,7 @@ describe('Logging a past Workout', () => {
 
   it('creates a Workout at the chosen date and times from a Routine, then fills it in with the editor', async () => {
     const db = createSeededTestDatabase();
-    await renderApp(db);
+    const app = await renderApp(db);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Log past Workout' }));
     expect(screen).toHavePathname('/workouts/new');
@@ -276,7 +276,10 @@ describe('Logging a past Workout', () => {
     await fillForm({ date: '2026-03-01', start: '7:00', end: '08:10' });
     await fireEvent.press(screen.getByRole('button', { name: 'Log Workout' }));
 
-    const [workout] = listWorkouts(db);
+    // Nothing is completed yet, so History doesn't list it; the editor opens it by id.
+    expect(listWorkouts(db)).toEqual([]);
+    const [, , id] = app.getPathname().split('/');
+    const workout = getWorkout(db, id);
     expect(workout).toMatchObject({
       name: 'Push',
       routineId: 'push',
@@ -293,6 +296,7 @@ describe('Logging a past Workout', () => {
     expect(screen).toHavePathname(`/workouts/${workout.id}`);
     expect(within(screen.getByTestId('workout-exercise-0')).getByText('80 kg × 6')).toBeOnTheScreen();
     expect(getWorkout(db, workout.id).exercises).toHaveLength(1);
+    expect(listWorkouts(db).map((w) => w.id)).toEqual([workout.id]);
     expect(getActiveWorkout(db)).toBeNull();
     expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
   });

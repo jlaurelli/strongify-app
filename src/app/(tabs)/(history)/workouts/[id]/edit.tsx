@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { workoutDateText } from '@/components/workout-date-text';
 import { WorkoutTimesButton } from '@/components/workout-times';
 import { deleteWorkout, saveWorkoutEdits } from '@/db/workouts';
+import { isFinished } from '@/domain/workout-state';
 import { useAction } from '@/hooks/use-action';
 import { useWorkoutView } from '@/hooks/use-active-workout';
 
@@ -21,9 +22,9 @@ export default function EditWorkoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const workout = useWorkoutView(id);
   // Only a finished Workout is being edited; the others just show a message.
-  const leave = useLeaveEditing(id, workout?.finishedAt != null ? workout.name : null);
+  const leave = useLeaveEditing(id, workout && isFinished(workout) ? workout.name : null);
 
-  if (!workout || workout.finishedAt === null) {
+  if (!workout || !isFinished(workout)) {
     return (
       <Screen testID="edit-workout-screen">
         <Stack.Screen options={{ title: 'Edit Workout' }} />
@@ -41,7 +42,7 @@ export default function EditWorkoutScreen() {
         workout={workout}
         editing={{
           subtitle: workoutDateText(workout.startedAt),
-          details: <WorkoutTimesButton workout={{ ...workout, finishedAt: workout.finishedAt }} />,
+          details: <WorkoutTimesButton workout={workout} />,
           onDone: leave,
         }}
       />

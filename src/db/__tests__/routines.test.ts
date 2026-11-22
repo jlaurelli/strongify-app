@@ -97,6 +97,13 @@ describe('routines', () => {
     expect(getRoutine(db, 'legs')).toMatchObject({ builtIn: true, archived: true, customised: true });
   });
 
+  it('leaves a saved custom Routine not Customised, even one stored as Customised by an older version', () => {
+    const db = createSeededTestDatabase();
+    db.insert(schema.routines).values({ id: 'old-arms', name: 'Arms', customised: true }).run();
+    saveRoutine(db, 'old-arms', { name: 'Arms', exercises: [] });
+    expect(getRoutine(db, 'old-arms')).toMatchObject({ builtIn: false, customised: false });
+  });
+
   it('never changes a Workout when its Routine is edited', () => {
     const db = createSeededTestDatabase();
     const workoutId = startWorkout(db, { routineId: 'push', now: new Date() });

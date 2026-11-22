@@ -1,7 +1,7 @@
 import { and, eq, ne, sql } from 'drizzle-orm';
 
 import { BUILT_IN_EXERCISES, BUILT_IN_ROUTINES, type BuiltInRoutine } from '@/domain/catalog';
-import { itemOrigin } from '@/domain/item-origin';
+import { isCustomised } from '@/domain/customised';
 
 import type { Database } from './database';
 import * as schema from './schema';
@@ -25,7 +25,7 @@ export function syncBuiltIns(db: Database): void {
 
     for (const builtIn of BUILT_IN_EXERCISES) {
       const existing = tx.select().from(schema.exercises).where(eq(schema.exercises.id, builtIn.id)).get();
-      if (existing && itemOrigin(existing) === 'builtInCustomised') continue;
+      if (existing && isCustomised(existing)) continue;
       if (existing?.name === builtIn.name) continue;
       if (isNameTaken(tx, builtIn.name, builtIn.id)) continue;
 
@@ -38,7 +38,7 @@ export function syncBuiltIns(db: Database): void {
 
     for (const builtIn of BUILT_IN_ROUTINES) {
       const existing = tx.select().from(schema.routines).where(eq(schema.routines.id, builtIn.id)).get();
-      if (existing && itemOrigin(existing) === 'builtInCustomised') continue;
+      if (existing && isCustomised(existing)) continue;
       if (!allExercisesPresent(tx, builtIn)) continue;
 
       if (existing) {

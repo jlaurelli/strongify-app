@@ -2,7 +2,7 @@ import { act, screen } from 'expo-router/testing-library';
 
 import { createSeededTestDatabase } from '@/db/testing/test-database';
 import { completeSet, finishWorkout, getWorkout, startWorkout, updateSet } from '@/db/workouts';
-import { renderApp } from '@/testing/render-app';
+import { renderApp, renderStartup } from '@/testing/render-app';
 
 describe('App shell', () => {
   it('opens on History', async () => {
@@ -13,21 +13,21 @@ describe('App shell', () => {
   });
 
   it('shows a loading view while the database is being prepared', async () => {
-    await renderApp({ status: 'loading' });
+    await renderStartup({ status: 'loading' });
 
     expect(screen.getByText('Opening your data…')).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'History' })).not.toBeOnTheScreen();
   });
 
   it('shows the error when the database could not be prepared', async () => {
-    await renderApp({ status: 'failed', error: new Error('disk I/O error') });
+    await renderStartup({ status: 'failed', error: new Error('disk I/O error') });
 
     expect(screen.getByText('Could not open the database: disk I/O error')).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'History' })).not.toBeOnTheScreen();
   });
 
   it('opens on History once the database is ready', async () => {
-    await renderApp({ status: 'ready', db: createSeededTestDatabase() });
+    await renderStartup({ status: 'ready', db: createSeededTestDatabase() });
 
     expect(screen.getByRole('header', { name: 'History' })).toBeOnTheScreen();
   });

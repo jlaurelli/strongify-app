@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, lt, ne, notExists, or, type SQL } from 'drizzle-orm';
 
 import type { ExerciseKind, LoggedSet } from '@/domain/exercise';
 import { newPersonalRecords, type PersonalRecord } from '@/domain/personal-records';
@@ -6,7 +6,7 @@ import { placeholderFor } from '@/domain/placeholder';
 import { structureChanged } from '@/domain/routine-structure';
 import type { Weight } from '@/domain/weight';
 import { defaultWorkoutName } from '@/domain/workout-name';
-import { workoutState, type WorkoutState } from '@/domain/workout-state';
+import { completedSets, isCompleted, isFinished, workoutState } from '@/domain/workout-state';
 
 import type { Database, ExerciseRow, SetRow, WorkoutRow } from './database';
 import { getExercise } from './exercises';
@@ -66,11 +66,6 @@ export function getWorkout(db: Database, id: string): WorkoutDetail {
   };
 }
 
-/** Where a Workout is in its lifecycle: Active, finished, or Being Edited. */
-export function workoutStateOf(workout: WorkoutDetail): WorkoutState {
-  return workoutState(workout, workout.exercises.flatMap((e) => e.sets));
-}
-
 /** A Workout by id, or null when there is none (for screens opened by link). */
 export function findWorkout(db: Database, id: string): WorkoutDetail | null {
   const exists = db.select({ id: schema.workouts.id }).from(schema.workouts).where(eq(schema.workouts.id, id)).get();
@@ -84,7 +79,8 @@ export function getActiveWorkout(db: Database): WorkoutDetail | null {
 
 /**
  * Finished Workouts, newest first, with the Exercises and number of their completed Sets (so a
- * Workout Being Edited shows only what is saved).
+ * Workout Being Edited shows only what is saved). One with no completed Sets yet, such as a past
+ * Workout just logged, is left out until one is completed.
  */
 export function listWorkouts(db: Database): (WorkoutRow & { exerciseNames: string[]; setCount: number })[] {
   const workouts = db
@@ -93,15 +89,18 @@ export function listWorkouts(db: Database): (WorkoutRow & { exerciseNames: strin
     .where(isNotNull(schema.workouts.finishedAt))
     .orderBy(desc(schema.workouts.startedAt))
     .all();
-  return workouts.map((workout) => {
+  return workouts.flatMap((workout) => {
     const logged = getWorkout(db, workout.id)
-      .exercises.map((e) => ({ name: e.exercise.name, setCount: e.sets.filter((s) => s.completedAt !== null).length }))
+      .exercises.map((e) => ({ name: e.exercise.name, setCount: completedSets(e.sets).length }))
       .filter((e) => e.setCount > 0);
-    return {
-      ...workout,
-      exerciseNames: logged.map((e) => e.name),
-      setCount: logged.reduce((n, e) => n + e.setCount, 0),
-    };
+    if (logged.length === 0) return [];
+    return [
+      {
+        ...workout,
+        exerciseNames: logged.map((e) => e.name),
+        setCount: logged.reduce((n, e) => n + e.setCount, 0),
+      },
+    ];
   });
 }
 
@@ -186,7 +185,7 @@ export type FinishResult = { records: ExerciseRecords[]; routineChanged: boolean
 export function finishWorkout(db: Database, workoutId: string, now: Date): FinishResult {
   return db.transaction((tx) => {
     const workout = getWorkout(tx, workoutId);
-    if (workoutStateOf(workout) !== 'active') throw new RuleViolation('workoutNotActive', 'This Workout is already finished');
+    if (workoutState(workout) !== 'active') throw new RuleViolation('workoutNotActive', 'This Workout is already finished');
     removeUncompletedSets(tx, workoutId);
     tx.update(schema.workouts).set({ finishedAt: now, restEndsAt: null }).where(eq(schema.workouts.id, workoutId)).run();
 
@@ -209,7 +208,7 @@ export function routineChangedBy(db: Database, workoutId: string): boolean {
 export function saveWorkoutEdits(db: Database, workoutId: string): void {
   db.transaction((tx) => {
     const workout = getWorkout(tx, workoutId);
-    if (workoutStateOf(workout) === 'active') throw new RuleViolation('workoutNotActive', 'Finish the Active Workout instead');
+    if (workoutState(workout) === 'active') throw new RuleViolation('workoutNotActive', 'Finish the Active Workout instead');
     removeUncompletedSets(tx, workoutId);
   });
 }
@@ -217,7 +216,7 @@ export function saveWorkoutEdits(db: Database, workoutId: string): void {
 export function discardWorkout(db: Database, workoutId: string): void {
   db.transaction((tx) => {
     const workout = getWorkout(tx, workoutId);
-    if (workoutStateOf(workout) !== 'active') {
+    if (workoutState(workout) !== 'active') {
       throw new RuleViolation('workoutNotActive', 'Only the Active Workout can be discarded');
     }
     tx.delete(schema.workouts).where(eq(schema.workouts.id, workoutId)).run();
@@ -243,7 +242,7 @@ export function discardAndStartWorkout(
 export function deleteWorkout(db: Database, workoutId: string): void {
   db.transaction((tx) => {
     const workout = getWorkout(tx, workoutId);
-    if (workoutStateOf(workout) === 'active') throw new RuleViolation('workoutNotActive', 'Discard the Active Workout instead');
+    if (workoutState(workout) === 'active') throw new RuleViolation('workoutNotActive', 'Discard the Active Workout instead');
     tx.delete(schema.workouts).where(eq(schema.workouts.id, workoutId)).run();
   });
 }
@@ -257,10 +256,9 @@ export function tidyAbandonedEdits(db: Database): void {
   db.transaction((tx) => {
     for (const { id } of finishedWithIncompleteOrNoSets(tx)) {
       const workout = getWorkout(tx, id);
-      const sets = workout.exercises.flatMap((e) => e.sets);
-      if (!sets.some((set) => set.completedAt !== null)) {
+      if (workout.exercises.every((e) => completedSets(e.sets).length === 0)) {
         tx.delete(schema.workouts).where(eq(schema.workouts.id, id)).run();
-      } else if (workoutStateOf(workout) === 'beingEdited') {
+      } else if (workoutState(workout) === 'beingEdited') {
         removeUncompletedSets(tx, id);
       }
     }
@@ -269,18 +267,22 @@ export function tidyAbandonedEdits(db: Database): void {
 
 /** Candidates for the launch tidy, found in SQL so launch doesn't load every Workout. */
 function finishedWithIncompleteOrNoSets(db: Database): { id: string }[] {
-  const setsWhere = (completed: 'is null' | 'is not null') =>
-    sql`select 1 from ${schema.sets} join ${schema.workoutExercises}
-      on ${schema.sets.workoutExerciseId} = ${schema.workoutExercises.id}
-      where ${schema.workoutExercises.workoutId} = ${schema.workouts.id}
-      and ${schema.sets.completedAt} ${sql.raw(completed)}`;
+  const setsOfWorkoutWhere = (completed: SQL) =>
+    db
+      .select({ id: schema.sets.id })
+      .from(schema.sets)
+      .innerJoin(schema.workoutExercises, eq(schema.sets.workoutExerciseId, schema.workoutExercises.id))
+      .where(and(eq(schema.workoutExercises.workoutId, schema.workouts.id), completed));
   return db
     .select({ id: schema.workouts.id })
     .from(schema.workouts)
     .where(
       and(
         isNotNull(schema.workouts.finishedAt),
-        sql`(exists (${setsWhere('is null')}) or not exists (${setsWhere('is not null')}))`,
+        or(
+          exists(setsOfWorkoutWhere(isNull(schema.sets.completedAt))),
+          notExists(setsOfWorkoutWhere(isNotNull(schema.sets.completedAt))),
+        ),
       ),
     )
     .all();
@@ -297,7 +299,7 @@ export function updateWorkout(
     const workout = getWorkout(tx, workoutId);
     const startedAt = patch.startedAt ?? workout.startedAt;
     const finishedAt = patch.finishedAt ?? workout.finishedAt;
-    if (patch.finishedAt !== undefined && workoutStateOf(workout) === 'active') {
+    if (patch.finishedAt !== undefined && workoutState(workout) === 'active') {
       throw new RuleViolation('workoutNotActive', 'Use finishWorkout to finish the Active Workout');
     }
     if (finishedAt !== null && finishedAt < startedAt) {
@@ -422,7 +424,7 @@ export function updateSet(
 
 /** `now` for an Active Workout; for a finished one, the nearest moment within it. */
 function withinWorkout(workout: WorkoutRow, now: Date): Date {
-  if (workout.finishedAt === null) return now;
+  if (!isFinished(workout)) return now;
   if (now > workout.finishedAt) return workout.finishedAt;
   if (now < workout.startedAt) return workout.startedAt;
   return now;
@@ -448,7 +450,7 @@ export function completeSet(db: Database, setId: string, now: Date): void {
       .where(eq(schema.sets.id, setId))
       .run();
 
-    if (workoutStateOf(getWorkout(tx, workout.id)) === 'active') {
+    if (!isFinished(workout)) {
       const restSeconds = exercise.restSeconds ?? getSettings(tx).defaultRestSeconds;
       tx.update(schema.workouts)
         .set({ restEndsAt: new Date(now.getTime() + restSeconds * 1000) })
@@ -585,10 +587,10 @@ function previousFor(
 
 function removeUncompletedSets(db: Database, workoutId: string): void {
   const workout = getWorkout(db, workoutId);
-  const uncompleted = workout.exercises.flatMap((e) => e.sets.filter((s) => s.completedAt === null).map((s) => s.id));
+  const uncompleted = workout.exercises.flatMap((e) => e.sets.filter((s) => !isCompleted(s)).map((s) => s.id));
   if (uncompleted.length) db.delete(schema.sets).where(inArray(schema.sets.id, uncompleted)).run();
 
-  const emptied = workout.exercises.filter((e) => e.sets.every((s) => s.completedAt === null)).map((e) => e.id);
+  const emptied = workout.exercises.filter((e) => completedSets(e.sets).length === 0).map((e) => e.id);
   if (emptied.length === workout.exercises.length) {
     throw new RuleViolation('nothingLogged', 'No Sets were completed; discard or delete the Workout instead');
   }

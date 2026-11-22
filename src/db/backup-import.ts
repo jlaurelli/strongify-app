@@ -1,7 +1,7 @@
 import { isExerciseNameAvailable, type ExerciseKind } from '@/domain/exercise';
-import { isValidItemState, type ItemFlags } from '@/domain/item-origin';
+import { customisedStateProblem, type CustomisedFlags } from '@/domain/customised';
 import type { WeightUnit } from '@/domain/weight';
-import { workoutState } from '@/domain/workout-state';
+import { firstIncompleteSet } from '@/domain/workout-state';
 
 import {
   BACKUP_FORMAT,
@@ -245,13 +245,12 @@ function readWorkout(value: unknown, path: string): BackupWorkout {
   if (workout.finishedAt !== null && workout.restEndsAt !== null) {
     throw invalid(`${field(path, 'restEndsAt')} must be null on a finished Workout, which has no Rest Timer`);
   }
-  const sets = workout.exercises.flatMap((e) => e.sets.map((s) => ({ completedAt: optionalDate(s.completedAt) })));
-  if (workoutState({ finishedAt: optionalDate(workout.finishedAt) }, sets) === 'beingEdited') {
-    // Export never writes a Workout Being Edited, and a finished one stored with incomplete Sets would be trimmed on launch.
-    const j = workout.exercises.findIndex((e) => e.sets.some((s) => s.completedAt === null));
-    const k = workout.exercises[j].sets.findIndex((s) => s.completedAt === null);
-    const setPath = `${field(path, 'exercises')}[${j}].sets[${k}]`;
-    throw invalid(`${path} "${workout.name}" is finished but ${setPath} is not completed`);
+  // A finished Workout with an incomplete Set is Being Edited. Export never writes one, and one
+  // stored with incomplete Sets would be trimmed on launch.
+  const incomplete = workout.finishedAt === null ? null : firstIncompleteSet(workout);
+  if (incomplete) {
+    const setPath = `${field(path, 'exercises')}[${incomplete.exerciseIndex}].sets[${incomplete.setIndex}]`;
+    throw invalid(`${path} "${workout.name}" is finished but has incomplete Sets (${setPath})`);
   }
   return workout;
 }
@@ -271,8 +270,8 @@ function checkRelations(backup: Backup): void {
   const routineIds = uniqueIds(backup.routines, 'routines');
   uniqueIds(backup.workouts, 'workouts');
 
-  backup.exercises.forEach((e, index) => checkItemState(e, `exercises[${index}]`));
-  backup.routines.forEach((r, index) => checkItemState(r, `routines[${index}]`));
+  backup.exercises.forEach((e, index) => checkCustomisedState(e, `exercises[${index}]`));
+  backup.routines.forEach((r, index) => checkCustomisedState(r, `routines[${index}]`));
 
   backup.exercises.forEach((e, index) => {
     if (!e.archived && !isExerciseNameAvailable(e.name, backup.exercises.slice(0, index))) {
@@ -307,11 +306,10 @@ function checkRelations(backup: Backup): void {
   }
 }
 
-/** An Exercise or Routine whose flags make sense together (see `isValidItemState`). */
-function checkItemState(item: ItemFlags & { name: string }, path: string): void {
-  if (isValidItemState(item)) return;
-  const problem = item.builtIn ? 'is an Archived built-in but not Customised' : 'is custom but marked Customised';
-  throw invalid(`${path} "${item.name}" ${problem}`);
+/** An Exercise or Routine whose flags make sense together (see `customisedStateProblem`). */
+function checkCustomisedState(exerciseOrRoutine: CustomisedFlags & { name: string }, path: string): void {
+  const problem = customisedStateProblem(exerciseOrRoutine);
+  if (problem) throw invalid(`${path} "${exerciseOrRoutine.name}" ${problem}`);
 }
 
 function deleteEverything(db: Database): void {
