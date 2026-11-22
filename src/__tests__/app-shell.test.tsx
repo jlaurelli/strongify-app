@@ -12,6 +12,26 @@ describe('App shell', () => {
     expect(screen.getByRole('header', { name: 'History' })).toBeOnTheScreen();
   });
 
+  it('shows a loading view while the database is being prepared', async () => {
+    await renderApp({ status: 'loading' });
+
+    expect(screen.getByText('Opening your data…')).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'History' })).not.toBeOnTheScreen();
+  });
+
+  it('shows the error when the database could not be prepared', async () => {
+    await renderApp({ status: 'failed', error: new Error('disk I/O error') });
+
+    expect(screen.getByText('Could not open the database: disk I/O error')).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'History' })).not.toBeOnTheScreen();
+  });
+
+  it('opens on History once the database is ready', async () => {
+    await renderApp({ status: 'ready', db: createSeededTestDatabase() });
+
+    expect(screen.getByRole('header', { name: 'History' })).toBeOnTheScreen();
+  });
+
   it.each([
     ['/', false],
     ['/workouts/new', false],

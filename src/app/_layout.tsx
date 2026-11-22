@@ -1,9 +1,7 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { Text, View } from 'react-native';
 
-import { AppRoot, ROOT_STACK_SETTINGS } from '@/components/app-root';
-import { Colors } from '@/constants/theme';
+import { ROOT_STACK_SETTINGS, StartupRoot } from '@/components/app-root';
 import { useDatabaseReady } from '@/db/use-database-ready';
 
 SplashScreen.preventAutoHideAsync();
@@ -11,25 +9,12 @@ SplashScreen.preventAutoHideAsync();
 export const unstable_settings = ROOT_STACK_SETTINGS;
 
 export default function RootLayout() {
-  const database = useDatabaseReady();
+  const startup = useDatabaseReady();
 
+  // The native splash screen stays up while the database is prepared.
   useEffect(() => {
-    if (database.db || database.error) SplashScreen.hideAsync();
-  }, [database.db, database.error]);
+    if (startup.status !== 'loading') SplashScreen.hideAsync();
+  }, [startup.status]);
 
-  if (database.error) {
-    // The theme setting lives in the database, so this screen uses the default dark colours.
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: Colors.dark.background }}>
-        <Text selectable style={{ color: Colors.dark.text }}>
-          Could not open the database: {database.error.message}
-        </Text>
-      </View>
-    );
-  }
-
-  // The native splash screen stays up until the database is ready.
-  if (!database.db) return null;
-
-  return <AppRoot db={database.db} />;
+  return <StartupRoot startup={startup} />;
 }
