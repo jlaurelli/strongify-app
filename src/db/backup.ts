@@ -1,6 +1,7 @@
 import { asc } from 'drizzle-orm';
 
 import type { ExerciseKind } from '@/domain/exercise';
+import { workoutState } from '@/domain/workout-state';
 
 import type { Database } from './database';
 import * as schema from './schema';
@@ -122,6 +123,10 @@ function exportRoutines(db: Database): BackupRoutine[] {
     }));
 }
 
+/**
+ * Every Workout. One that is Being Edited is written as leaving the editor would save it, with
+ * only its completed Sets, and left out when nothing is completed, so import never refuses it.
+ */
 function exportWorkouts(db: Database): BackupWorkout[] {
   const workoutExercises = db.select().from(schema.workoutExercises).orderBy(asc(schema.workoutExercises.position)).all();
   const setRows = db.select().from(schema.sets).orderBy(asc(schema.sets.position)).all();
@@ -131,22 +136,34 @@ function exportWorkouts(db: Database): BackupWorkout[] {
     .from(schema.workouts)
     .orderBy(asc(schema.workouts.startedAt), asc(schema.workouts.id))
     .all()
-    .map((w) => ({
-      id: w.id,
-      name: w.name,
-      routineId: w.routineId,
-      startedAt: w.startedAt.toISOString(),
-      finishedAt: iso(w.finishedAt),
-      notes: w.notes,
-      restEndsAt: iso(w.restEndsAt),
-      exercises: workoutExercises
+    .flatMap((w) => {
+      let exercises = workoutExercises
         .filter((workoutExercise) => workoutExercise.workoutId === w.id)
         .map((workoutExercise) => ({
-          exerciseId: workoutExercise.exerciseId,
-          notes: workoutExercise.notes,
-          sets: setRows
-            .filter((s) => s.workoutExerciseId === workoutExercise.id)
-            .map((s) => ({ ...valuesOf(s), isWarmUp: s.isWarmUp, completedAt: iso(s.completedAt) })),
-        })),
-    }));
+          workoutExercise,
+          sets: setRows.filter((s) => s.workoutExerciseId === workoutExercise.id),
+        }));
+      if (workoutState(w, exercises.flatMap((e) => e.sets)) === 'beingEdited') {
+        exercises = exercises
+          .map((e) => ({ ...e, sets: e.sets.filter((s) => s.completedAt !== null) }))
+          .filter((e) => e.sets.length > 0);
+        if (exercises.length === 0) return [];
+      }
+      return [
+        {
+          id: w.id,
+          name: w.name,
+          routineId: w.routineId,
+          startedAt: w.startedAt.toISOString(),
+          finishedAt: iso(w.finishedAt),
+          notes: w.notes,
+          restEndsAt: iso(w.restEndsAt),
+          exercises: exercises.map(({ workoutExercise, sets }) => ({
+            exerciseId: workoutExercise.exerciseId,
+            notes: workoutExercise.notes,
+            sets: sets.map((s) => ({ ...valuesOf(s), isWarmUp: s.isWarmUp, completedAt: iso(s.completedAt) })),
+          })),
+        },
+      ];
+    });
 }

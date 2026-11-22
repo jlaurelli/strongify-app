@@ -156,6 +156,44 @@ describe('JSON export', () => {
     expect(active?.exercises[0].sets.map((s) => s.completedAt)).toEqual([at(3, 18, 5).toISOString(), null, null]);
   });
 
+  it('writes a Workout that is Being Edited as it will be saved: only its completed Sets', () => {
+    const db = createSeededTestDatabase();
+    const workoutId = logPastWorkout(db, { name: 'Bench day', startedAt: at(2, 9), finishedAt: at(2, 10) });
+    const benchId = addExerciseToWorkout(db, workoutId, 'bench-press-barbell');
+    const [doneId] = getWorkout(db, workoutId).exercises[0].sets.map((s) => s.id);
+    updateSet(db, doneId, { load: 100, reps: 5 });
+    completeSet(db, doneId, at(2, 9, 5));
+    updateSet(db, addSet(db, benchId), { load: 105, reps: 3 });
+    addExerciseToWorkout(db, workoutId, 'plank');
+
+    const { workouts } = exportBackup(db, exportedAt);
+
+    expect(workouts).toHaveLength(1);
+    expect(workouts[0].exercises).toEqual([
+      {
+        exerciseId: 'bench-press-barbell',
+        notes: null,
+        sets: [
+          {
+            load: { value: 100, unit: 'kg' },
+            reps: 5,
+            durationSeconds: null,
+            isWarmUp: false,
+            completedAt: at(2, 9, 5).toISOString(),
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('leaves out a Workout that is Being Edited with no completed Sets', () => {
+    const db = createSeededTestDatabase();
+    const workoutId = logPastWorkout(db, { routineId: 'push', startedAt: at(2, 9), finishedAt: at(2, 10) });
+    updateSet(db, getWorkout(db, workoutId).exercises[0].sets[0].id, { load: 100, reps: 5 });
+
+    expect(exportBackup(db, exportedAt).workouts).toEqual([]);
+  });
+
   it('is plain JSON that survives being written to a file and read back', () => {
     const db = createSeededTestDatabase();
     const workoutId = startWorkout(db, { routineId: 'push', now: at(4, 7) });
