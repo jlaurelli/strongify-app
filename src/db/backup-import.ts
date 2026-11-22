@@ -1,5 +1,7 @@
 import { isExerciseNameAvailable, type ExerciseKind } from '@/domain/exercise';
+import { customisedStateProblem, type CustomisedFlags } from '@/domain/customised';
 import type { WeightUnit } from '@/domain/weight';
+import { firstIncompleteSet } from '@/domain/workout-state';
 
 import {
   BACKUP_FORMAT,
@@ -41,8 +43,10 @@ export function importBackup(db: Database, text: string): void {
  * Parses and checks a Backup file's text against the strict schema of the current version:
  * every required field present with the right type, no unknown fields, enums from their lists,
  * unique ids, every reference pointing at a record in the same Backup, and the rules the app
- * enforces on its own data (non-empty names, unique active Exercise names, one Active Workout,
- * valid times, no Rest Timer on a finished Workout, completed Sets that fit their Exercise Kind).
+ * enforces on its own data (non-empty names, unique active Exercise names, valid origin and
+ * Archived combinations for Exercises and Routines, one Active Workout, valid times, no Rest
+ * Timer on a finished Workout, no incomplete Sets in a finished Workout, completed Sets that fit
+ * their Exercise Kind).
  * Throws a RuleViolation ('invalidBackup') whose message says where the file is wrong.
  */
 export function readBackup(text: string): Backup {
@@ -241,6 +245,13 @@ function readWorkout(value: unknown, path: string): BackupWorkout {
   if (workout.finishedAt !== null && workout.restEndsAt !== null) {
     throw invalid(`${field(path, 'restEndsAt')} must be null on a finished Workout, which has no Rest Timer`);
   }
+  // A finished Workout with an incomplete Set is Being Edited. Export never writes one, and one
+  // stored with incomplete Sets would be trimmed on launch.
+  const incomplete = workout.finishedAt === null ? null : firstIncompleteSet(workout);
+  if (incomplete) {
+    const setPath = `${field(path, 'exercises')}[${incomplete.exerciseIndex}].sets[${incomplete.setIndex}]`;
+    throw invalid(`${path} "${workout.name}" is finished but has incomplete Sets (${setPath})`);
+  }
   return workout;
 }
 
@@ -258,6 +269,9 @@ function checkRelations(backup: Backup): void {
   const exerciseIds = uniqueIds(backup.exercises, 'exercises');
   const routineIds = uniqueIds(backup.routines, 'routines');
   uniqueIds(backup.workouts, 'workouts');
+
+  backup.exercises.forEach((e, index) => checkCustomisedState(e, `exercises[${index}]`));
+  backup.routines.forEach((r, index) => checkCustomisedState(r, `routines[${index}]`));
 
   backup.exercises.forEach((e, index) => {
     if (!e.archived && !isExerciseNameAvailable(e.name, backup.exercises.slice(0, index))) {
@@ -290,6 +304,12 @@ function checkRelations(backup: Backup): void {
   if (backup.workouts.filter((w) => w.finishedAt === null).length > 1) {
     throw invalid('The backup has more than one Active Workout');
   }
+}
+
+/** An Exercise or Routine whose flags make sense together (see `customisedStateProblem`). */
+function checkCustomisedState(exerciseOrRoutine: CustomisedFlags & { name: string }, path: string): void {
+  const problem = customisedStateProblem(exerciseOrRoutine);
+  if (problem) throw invalid(`${path} "${exerciseOrRoutine.name}" ${problem}`);
 }
 
 function deleteEverything(db: Database): void {

@@ -27,7 +27,7 @@ A planned Set within a Routine, with optional weight and reps.
 _Avoid_: Goal, prescribed set
 
 **Customised**:
-The state of a built-in Exercise or Routine that the lifter has edited or Archived. App updates never change a Customised built-in.
+The state of a built-in Exercise or Routine that the lifter has edited or Archived. App updates never change a Customised built-in. Only built-ins can be Customised: a custom Exercise or Routine never is, even once edited or Archived.
 _Avoid_: Modified, overridden
 
 **Archived**:
@@ -47,6 +47,10 @@ _Avoid_: Entry, rep
 **Active Workout**:
 The single Workout currently in progress; it ends by being finished (kept in history) or discarded.
 _Avoid_: Current session, live workout
+
+**Being Edited**:
+The state of a finished Workout open in the editor, with Sets not yet saved. Leaving the editor returns it to an ordinary finished Workout; until then, its incomplete Sets don't count toward history or progress.
+_Avoid_: Editing mode, draft, reopened
 
 **Previous**:
 What the lifter logged for the corresponding Set the last time they did that Exercise.

@@ -83,6 +83,27 @@ describe('routines', () => {
     expect(getWorkout(db, workoutId).routineId).toBe(id);
   });
 
+  it('leaves an Archived custom Routine not Customised, like an Archived custom Exercise', () => {
+    const db = createSeededTestDatabase();
+    const id = createRoutine(db, { name: 'Temp', exercises: [] });
+    startWorkout(db, { routineId: id, now: new Date() });
+    removeRoutine(db, id);
+    expect(getRoutine(db, id)).toMatchObject({ builtIn: false, archived: true, customised: false });
+  });
+
+  it('marks an Archived built-in as Customised, so an app update never changes it', () => {
+    const db = createSeededTestDatabase();
+    removeRoutine(db, 'legs');
+    expect(getRoutine(db, 'legs')).toMatchObject({ builtIn: true, archived: true, customised: true });
+  });
+
+  it('leaves a saved custom Routine not Customised, even one stored as Customised by an older version', () => {
+    const db = createSeededTestDatabase();
+    db.insert(schema.routines).values({ id: 'old-arms', name: 'Arms', customised: true }).run();
+    saveRoutine(db, 'old-arms', { name: 'Arms', exercises: [] });
+    expect(getRoutine(db, 'old-arms')).toMatchObject({ builtIn: false, customised: false });
+  });
+
   it('never changes a Workout when its Routine is edited', () => {
     const db = createSeededTestDatabase();
     const workoutId = startWorkout(db, { routineId: 'push', now: new Date() });

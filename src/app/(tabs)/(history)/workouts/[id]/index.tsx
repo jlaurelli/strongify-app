@@ -16,6 +16,7 @@ import { getSettings } from '@/db/settings';
 import { deleteWorkout, findWorkout, workoutRecords } from '@/db/workouts';
 import { formatWorkoutDuration, secondsBetween } from '@/domain/duration';
 import { setNumbers } from '@/domain/set-number';
+import { isFinished } from '@/domain/workout-state';
 import { useAction } from '@/hooks/use-action';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -35,7 +36,7 @@ export default function WorkoutDetailScreen() {
   }
 
   const { workout, records, displayUnit } = detail;
-  if (workout.finishedAt === null) {
+  if (!isFinished(workout)) {
     return (
       <Screen testID="workout-detail-screen">
         <Stack.Screen options={{ title: workout.name }} />
@@ -129,7 +130,7 @@ function readDetail(db: Database, id: string) {
   if (!workout) return null;
   return {
     workout,
-    records: workout.finishedAt === null ? [] : workoutRecords(db, id),
+    records: isFinished(workout) ? workoutRecords(db, id) : [],
     displayUnit: getSettings(db).displayUnit,
   };
 }

@@ -9,6 +9,7 @@ import {
   unarchiveExercise,
   updateExercise,
 } from '../exercises';
+import * as schema from '../schema';
 import { syncBuiltIns } from '../seed';
 import { createSeededTestDatabase } from '../testing/test-database';
 import { addExerciseToWorkout, startWorkout } from '../workouts';
@@ -66,6 +67,38 @@ describe('exercises', () => {
     expect(getExercise(db, 'plank')).toMatchObject({ archived: true, customised: true });
     expect(listExercises(db).map((e) => e.id)).not.toContain('plank');
     expect(listExercises(db, { includeArchived: true }).map((e) => e.id)).toContain('plank');
+  });
+
+  it('leaves an Archived custom Exercise not Customised', () => {
+    const db = createSeededTestDatabase();
+    const id = createExercise(db, { name: 'Used', kind: 'weightReps' });
+    addExerciseToWorkout(db, startWorkout(db, { now: new Date() }), id);
+    removeExercise(db, id);
+    expect(getExercise(db, id)).toMatchObject({ builtIn: false, archived: true, customised: false });
+  });
+
+  it('keeps an unarchived built-in Customised, so an app update still leaves it alone', () => {
+    const db = createSeededTestDatabase();
+    removeExercise(db, 'plank');
+    unarchiveExercise(db, 'plank');
+    syncBuiltIns(db);
+    expect(getExercise(db, 'plank')).toMatchObject({ builtIn: true, archived: false, customised: true });
+  });
+
+  it('leaves an edited custom Exercise not Customised, even one stored as Customised by an older version', () => {
+    const db = createSeededTestDatabase();
+    db.insert(schema.exercises).values({ id: 'zercher', name: 'Zercher Squat', kind: 'weightReps', customised: true }).run();
+    updateExercise(db, 'zercher', { restSeconds: 90 });
+    expect(getExercise(db, 'zercher')).toMatchObject({ builtIn: false, customised: false });
+  });
+
+  it('refuses a change that would leave an Exercise with an invalid Customised state', () => {
+    const db = createSeededTestDatabase();
+    db.insert(schema.exercises)
+      .values({ id: 'zercher', name: 'Zercher Squat', kind: 'weightReps', customised: true, archived: true })
+      .run();
+    expect(() => unarchiveExercise(db, 'zercher')).toThrow(violation('invalidCustomisedState'));
+    expect(getExercise(db, 'zercher')).toMatchObject({ archived: true });
   });
 
   it('refuses to unarchive an Exercise whose name has since been reused', () => {

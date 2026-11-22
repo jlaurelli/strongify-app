@@ -14,4 +14,5 @@ export const RULE_VIOLATION_MESSAGES: Record<RuleViolationCode, string> = {
   setIncomplete: 'Fill in this Set before completing it.',
   nothingLogged: 'Complete at least one Set before finishing, or discard the Workout.',
   invalidBackup: "This file isn't a Strongify backup, or it was changed and is no longer valid. Nothing was changed.",
+  invalidCustomisedState: 'This would leave the Exercise or Routine in a state the app does not allow. Nothing was changed.',
 };

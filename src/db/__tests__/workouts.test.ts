@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import { RuleViolation } from '../errors';
+import { progressSeries } from '../progress';
 import { createExercise, updateExercise } from '../exercises';
 import { updateSettings } from '../settings';
 import { createSeededTestDatabase } from '../testing/test-database';
@@ -373,6 +374,46 @@ describe('history', () => {
       [at(2, 9), ['Bench Press (Barbell)'], 2],
       [at(1, 9), ['Bench Press (Barbell)'], 1],
     ]);
+  });
+
+  it('leaves a Workout out of the list until one of its Sets is completed', () => {
+    const db = createSeededTestDatabase();
+    logBench(db, 1, [[100, 5]]);
+    const pastId = logPastWorkout(db, { name: 'Leg day', routineId: 'legs', startedAt: at(2, 9), finishedAt: at(2, 10) });
+    const [firstSetId] = getWorkout(db, pastId).exercises[0].sets.map((s) => s.id);
+    updateSet(db, firstSetId, { load: 100, reps: 5 });
+    expect(listWorkouts(db).map((w) => w.startedAt)).toEqual([at(1, 9)]);
+
+    completeSet(db, firstSetId, at(2, 9, 5));
+
+    expect(listWorkouts(db).map((w) => [w.name, w.setCount])).toEqual([
+      ['Leg day', 1],
+      ['Morning Workout', 1],
+    ]);
+  });
+
+  it('ignores the incomplete Sets of a Workout that is Being Edited', () => {
+    const db = createSeededTestDatabase();
+    logBench(db, 1, [[100, 5]]);
+    const { workoutId, workoutExerciseId } = logBench(db, 2, [[100, 5]]);
+    updateSet(db, addSet(db, workoutExerciseId), { load: 200, reps: 5 });
+    addExerciseToWorkout(db, workoutId, 'back-squat');
+    updateSet(db, getWorkout(db, workoutId).exercises[1].sets[0].id, { load: 300, reps: 5 });
+    const activeId = startWorkout(db, { now: at(3, 9) });
+    const activeBenchId = addExerciseToWorkout(db, activeId, 'bench-press-barbell');
+
+    expect(listWorkouts(db).map((w) => [w.startedAt, w.exerciseNames, w.setCount])).toEqual([
+      [at(2, 9), ['Bench Press (Barbell)'], 1],
+      [at(1, 9), ['Bench Press (Barbell)'], 1],
+    ]);
+    expect(exerciseHistory(db, 'bench-press-barbell').map((w) => w.sets)).toEqual([
+      [{ weight: { value: 100, unit: 'kg' }, reps: 5, isWarmUp: false }],
+      [{ weight: { value: 100, unit: 'kg' }, reps: 5, isWarmUp: false }],
+    ]);
+    expect(exerciseHistory(db, 'back-squat')).toEqual([]);
+    expect(previousSets(db, activeBenchId)).toEqual([{ weight: { value: 100, unit: 'kg' }, reps: 5, isWarmUp: false }]);
+    expect(workoutRecords(db, workoutId)).toEqual([]);
+    expect(progressSeries(db, 'bench-press-barbell', { from: null }).best.map((p) => p.value)).toEqual([100, 100]);
   });
 
   it('works for custom Exercises too', () => {

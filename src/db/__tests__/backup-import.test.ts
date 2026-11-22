@@ -4,7 +4,7 @@ import { importBackup } from '../backup-import';
 import type { Database } from '../database';
 import { RuleViolation } from '../errors';
 import { createExercise, listExercises, removeExercise, updateExercise } from '../exercises';
-import { createRoutine, listRoutines, removeRoutine } from '../routines';
+import { createRoutine, listRoutines, removeRoutine, saveRoutine } from '../routines';
 import { getSettings, updateSettings } from '../settings';
 import { createSeededTestDatabase } from '../testing/test-database';
 import {
@@ -13,6 +13,7 @@ import {
   completeSet,
   getWorkout,
   logPastWorkout,
+  saveWorkoutEdits,
   setWorkoutExerciseNotes,
   startWorkout,
   updateSet,
@@ -49,6 +50,7 @@ function databaseWithHistory() {
   const secondSetId = addSet(db, workoutExerciseId);
   updateSet(db, secondSetId, { load: 227.5, reps: 5 });
   completeSet(db, secondSetId, at(2, 9, 10));
+  saveWorkoutEdits(db, workoutId);
 
   const activeId = startWorkout(db, { routineId: 'pull', now: at(3, 18) });
   const activeSetId = getWorkout(db, activeId).exercises[0].sets[0].id;
@@ -63,6 +65,9 @@ function editedBackup(db: Database, edit: (backup: any) => void): string {
   edit(backup);
   return JSON.stringify(backup);
 }
+
+const byId = (records: { id: string }[], id: string): any => records.find((r) => r.id === id);
+const byName = (records: { name: string }[], name: string): any => records.find((r) => r.name === name);
 
 function importError(db: Database, text: string): RuleViolation {
   try {
@@ -82,6 +87,48 @@ describe('JSON import', () => {
     importBackup(db, JSON.stringify(original));
 
     expect(exportBackup(db, exportedAt)).toStrictEqual(original);
+  });
+
+  it('restores Exercises and Routines in every valid origin and Archived combination', () => {
+    const db = createSeededTestDatabase();
+    const archivedCustomExercise = createExercise(db, { name: 'Sled Push', kind: 'weightReps' });
+    const archivedCustomRoutine = createRoutine(db, {
+      name: 'Sled Day',
+      exercises: [{ exerciseId: archivedCustomExercise, targetSets: [] }],
+    });
+    logPastWorkout(db, { name: 'Sled Day', routineId: archivedCustomRoutine, startedAt: at(2, 9), finishedAt: at(2, 10) });
+    removeExercise(db, archivedCustomExercise);
+    removeRoutine(db, archivedCustomRoutine);
+    createExercise(db, { name: 'Plank Hold', kind: 'duration' });
+    createRoutine(db, { name: 'Upper', exercises: [] });
+    updateExercise(db, 'bench-press-barbell', { name: 'Bench' });
+    removeExercise(db, 'plank');
+    saveRoutine(db, 'push', { name: 'My Push', exercises: [] });
+    removeRoutine(db, 'legs');
+    const original = exportBackup(db, exportedAt);
+
+    const restored = createSeededTestDatabase();
+    importBackup(restored, JSON.stringify(original));
+
+    expect(exportBackup(restored, exportedAt)).toStrictEqual(original);
+  });
+
+  it('restores a backup exported while a Workout was Being Edited, with only its completed Sets', () => {
+    const db = databaseWithHistory();
+    const editedId = logPastWorkout(db, { name: 'Leg day', routineId: 'legs', startedAt: at(1, 9), finishedAt: at(1, 10) });
+    const [doneId] = getWorkout(db, editedId).exercises[0].sets.map((s) => s.id);
+    updateSet(db, doneId, { load: 100, reps: 5 });
+    completeSet(db, doneId, at(1, 9, 5));
+    logPastWorkout(db, { name: 'Nothing done', routineId: 'push', startedAt: at(1, 12), finishedAt: at(1, 13) });
+    const original = exportBackup(db, exportedAt);
+
+    const restored = createSeededTestDatabase();
+    importBackup(restored, JSON.stringify(original));
+
+    expect(exportBackup(restored, exportedAt)).toStrictEqual(original);
+    const leg = getWorkout(restored, editedId);
+    expect(leg.exercises.map((e) => e.sets.map((s) => s.completedAt))).toEqual([[at(1, 9, 5)]]);
+    expect(original.workouts.map((w) => w.name)).not.toContain('Nothing done');
   });
 
   it('restores built-ins that are missing from the backup', () => {
@@ -150,9 +197,34 @@ describe('JSON import', () => {
       ['an empty Workout name', (db) => editedBackup(db, (b) => (b.workouts[0].name = ' ')), /workouts\[0\]\.name/],
       ['an empty Routine name', (db) => editedBackup(db, (b) => (b.routines[0].name = '')), /routines\[0\]\.name/],
       [
+        'an Archived built-in Exercise that is not Customised',
+        (db) => editedBackup(db, (b) => (byId(b.exercises, 'bench-press-dumbbell').customised = false)),
+        /exercises\[\d+\] "Bench Press \(Dumbbell\)" is an Archived built-in but not Customised/,
+      ],
+      [
+        'a custom Exercise marked Customised',
+        (db) => editedBackup(db, (b) => (byName(b.exercises, 'Plank Hold').customised = true)),
+        /exercises\[\d+\] "Plank Hold" is custom but marked Customised/,
+      ],
+      [
+        'an Archived built-in Routine that is not Customised',
+        (db) => editedBackup(db, (b) => (byId(b.routines, 'legs').customised = false)),
+        /routines\[\d+\] "Legs" is an Archived built-in but not Customised/,
+      ],
+      [
+        'a custom Routine marked Customised',
+        (db) => editedBackup(db, (b) => (byName(b.routines, 'Upper').customised = true)),
+        /routines\[\d+\] "Upper" is custom but marked Customised/,
+      ],
+      [
         'a Rest Timer on a finished Workout',
         (db) => editedBackup(db, (b) => (b.workouts[0].restEndsAt = '2026-11-02T09:03:00.000Z')),
         /workouts\[0\]\.restEndsAt/,
+      ],
+      [
+        'a finished Workout with an incomplete Set',
+        (db) => editedBackup(db, (b) => (b.workouts[0].exercises[1].sets[0].completedAt = null)),
+        /workouts\[0\] "Bench day" is finished but has incomplete Sets \(workouts\[0\]\.exercises\[1\]\.sets\[0\]\)/,
       ],
       [
         'a completed weight × reps Set without reps',
