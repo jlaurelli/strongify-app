@@ -97,7 +97,10 @@ export function removeRoutine(db: Database, id: string): 'archived' | 'deleted' 
     const routine = getRoutine(tx, id);
     const used = tx.select({ id: schema.workouts.id }).from(schema.workouts).where(eq(schema.workouts.routineId, id)).get();
     if (routine.builtIn || used) {
-      tx.update(schema.routines).set({ archived: true, customised: true }).where(eq(schema.routines.id, id)).run();
+      tx.update(schema.routines)
+        .set({ archived: true, customised: routine.builtIn || routine.customised })
+        .where(eq(schema.routines.id, id))
+        .run();
       return 'archived';
     }
     tx.delete(schema.routines).where(eq(schema.routines.id, id)).run();

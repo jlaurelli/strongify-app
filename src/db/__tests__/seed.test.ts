@@ -4,6 +4,8 @@ import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 import { BUILT_IN_EXERCISES, BUILT_IN_ROUTINES } from '@/domain/catalog';
 
+import { getExercise } from '../exercises';
+import { getRoutine } from '../routines';
 import * as schema from '../schema';
 import { syncBuiltIns } from '../seed';
 import { createTestDatabase } from '../testing/test-database';
@@ -89,5 +91,19 @@ describe('syncBuiltIns', () => {
 
     expect(db.select().from(schema.exercises).where(eq(schema.exercises.id, 'plank')).get()).toBeDefined();
     expect(db.select().from(schema.routines).where(eq(schema.routines.id, 'full-body')).get()).toBeDefined();
+  });
+
+  it('clears Customised on custom Exercises and Routines left over from before only built-ins could be Customised', () => {
+    const db = createTestDatabase();
+    syncBuiltIns(db);
+    db.insert(schema.exercises).values({ id: 'zercher', name: 'Zercher Squat', kind: 'weightReps', customised: true }).run();
+    db.insert(schema.routines).values({ id: 'old-arms', name: 'Arms', archived: true, customised: true }).run();
+    db.update(schema.routines).set({ customised: true }).where(eq(schema.routines.id, 'push')).run();
+
+    syncBuiltIns(db);
+
+    expect(getExercise(db, 'zercher')).toMatchObject({ builtIn: false, customised: false });
+    expect(getRoutine(db, 'old-arms')).toMatchObject({ builtIn: false, archived: true, customised: false });
+    expect(getRoutine(db, 'push')).toMatchObject({ builtIn: true, customised: true });
   });
 });
