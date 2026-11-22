@@ -21,17 +21,18 @@ export function prepareDatabase(): Promise<void> {
   return preparation;
 }
 
-type DatabaseState = { db?: Database; error?: Error };
+/** App startup: the database is being prepared, is ready to use, or could not be prepared. */
+export type Startup = { status: 'loading' } | { status: 'ready'; db: Database } | { status: 'failed'; error: Error };
 
-/** The on-device Database once it is migrated and seeded, or the error that stopped it. */
-export function useDatabaseReady(): DatabaseState {
-  const [state, setState] = useState<DatabaseState>({});
+/** Where app startup is: Loading until the on-device Database is prepared, then Ready or Failed. */
+export function useDatabaseReady(): Startup {
+  const [state, setState] = useState<Startup>({ status: 'loading' });
 
   useEffect(() => {
     let mounted = true;
     prepareDatabase().then(
-      () => mounted && setState({ db }),
-      (error: Error) => mounted && setState({ error }),
+      () => mounted && setState({ status: 'ready', db }),
+      (error: Error) => mounted && setState({ status: 'failed', error }),
     );
     return () => {
       mounted = false;
