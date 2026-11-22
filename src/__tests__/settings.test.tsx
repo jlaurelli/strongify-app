@@ -1,8 +1,11 @@
-import { fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
+import * as Notifications from 'expo-notifications';
 import * as ReactNative from 'react-native';
 
+import appConfig from '../../app.json';
 import { getSettings } from '@/db/settings';
 import { createSeededTestDatabase } from '@/db/testing/test-database';
+import { DENIED, GRANTED } from '@/testing/permission-responses';
 import { renderApp } from '@/testing/render-app';
 
 describe('Settings', () => {
@@ -52,4 +55,75 @@ describe('Settings', () => {
     expect(getSettings(db).theme).toBe('system');
     expect(screen.getByTestId('settings-screen')).toHaveStyle({ backgroundColor: '#ffffff' });
   });
+
+  it('shows the app name and version in About', async () => {
+    await renderApp(createSeededTestDatabase(), '/settings');
+
+    expect(screen.getByText('About')).toBeOnTheScreen();
+    expect(screen.getByText('Strongify')).toBeOnTheScreen();
+    expect(screen.getByText(`Version ${appConfig.expo.version}`)).toBeOnTheScreen();
+  });
+
+  it('opens the Privacy Policy from About', async () => {
+    await renderApp(createSeededTestDatabase(), '/settings');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Privacy Policy' }));
+
+    expect(screen).toHavePathname('/privacy-policy');
+    expect(screen.getByRole('header', { name: 'No account, nothing collected' })).toBeOnTheScreen();
+    expect(screen.getByText(/Both are used only for the Rest Timer/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Android's Auto Backup may copy/)).toBeOnTheScreen();
+  });
 });
+
+describe('Settings On-time Alerts', () => {
+  it('says nothing when On-time Alerts are allowed', async () => {
+    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(GRANTED);
+    await renderApp(createSeededTestDatabase(), '/settings');
+
+    expect(screen.queryByText(/may tell you rest is over late/)).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Allow On-time Alerts' })).not.toBeOnTheScreen();
+  });
+
+  it('when On-time Alerts are not allowed, explains and opens the setting', async () => {
+    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(DENIED);
+    jest.mocked(Notifications.requestExactAlarmPermissionsAsync).mockResolvedValueOnce(GRANTED);
+    await renderApp(createSeededTestDatabase(), '/settings');
+    expect(await screen.findByText(/may tell you rest is over late/)).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Allow On-time Alerts' }));
+
+    expect(Notifications.requestExactAlarmPermissionsAsync).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/may tell you rest is over late/)).not.toBeOnTheScreen();
+  });
+
+  it('keeps explaining when the lifter comes back without allowing them', async () => {
+    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(DENIED);
+    jest.mocked(Notifications.requestExactAlarmPermissionsAsync).mockResolvedValueOnce(DENIED);
+    await renderApp(createSeededTestDatabase(), '/settings');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Allow On-time Alerts' }));
+
+    expect(screen.getByText(/may tell you rest is over late/)).toBeOnTheScreen();
+  });
+
+  it('checks again when the lifter comes back to the app', async () => {
+    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(DENIED);
+    await renderApp(createSeededTestDatabase(), '/settings');
+    expect(await screen.findByText(/may tell you rest is over late/)).toBeOnTheScreen();
+
+    // The lifter allows them from the phone's own settings, outside the app.
+    jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(GRANTED);
+    await act(async () => changeAppState('background'));
+    await act(async () => changeAppState('active'));
+
+    expect(screen.queryByText(/may tell you rest is over late/)).not.toBeOnTheScreen();
+  });
+});
+
+/** Tells every AppState listener the app moved to `state`, as the phone would. */
+function changeAppState(state: ReactNative.AppStateStatus) {
+  for (const [type, listener] of jest.mocked(ReactNative.AppState.addEventListener).mock.calls) {
+    if (type === 'change') listener(state);
+  }
+}

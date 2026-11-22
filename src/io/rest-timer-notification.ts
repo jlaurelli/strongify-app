@@ -45,13 +45,36 @@ async function sync(restEndsAt: Date | null): Promise<void> {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
       date: restEndsAt,
       channelId: CHANNEL_ID,
-      // setAlarmClock(): delivered on time with the screen off, never deferred to save battery.
-      // Needs an exact alarm permission, or Android falls back to best effort, which may arrive late.
-      // app.json declares USE_EXACT_ALARM (granted at install on Android 13+; Play restricts it to
-      // alarm apps, but Strongify is sideloaded) and SCHEDULE_EXACT_ALARM (granted by default on 12).
+      // alarmClock (setAlarmClock()) arrives on time with the screen off, never deferred to save
+      // battery. Without On-time Alerts, expo-notifications schedules it best effort instead,
+      // which may arrive late.
       delivery: 'alarmClock',
     },
   });
+}
+
+/**
+ * Whether the phone allows On-time Alerts. On Android they are the SCHEDULE_EXACT_ALARM permission,
+ * the only one app.json declares: Play restricts USE_EXACT_ALARM to alarm-clock and calendar apps.
+ * SCHEDULE_EXACT_ALARM is granted on Android 12 and 13 but denied by default for new installs on
+ * Android 14+, where the lifter can allow it from Settings (`allowOnTimeAlerts`). Always true on iOS.
+ */
+export async function onTimeAlertsAllowed(): Promise<boolean> {
+  try {
+    return (await Notifications.getExactAlarmPermissionsAsync()).granted;
+  } catch (error) {
+    // Not knowing is treated as not allowed, so Settings offers the system setting.
+    console.warn('Could not check whether On-time Alerts are allowed', error);
+    return false;
+  }
+}
+
+/**
+ * Opens the system screen where the lifter can allow On-time Alerts, and says whether they are
+ * allowed once the lifter comes back. Revoking them there restarts the app, so this may never resolve.
+ */
+export async function allowOnTimeAlerts(): Promise<boolean> {
+  return (await Notifications.requestExactAlarmPermissionsAsync()).granted;
 }
 
 async function ensurePermission(): Promise<boolean> {

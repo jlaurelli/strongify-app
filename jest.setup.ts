@@ -2,17 +2,22 @@
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual<typeof import('crypto')>('crypto').randomUUID() }));
 
 // expo-notifications is native; tests check what the app schedules and cancels through these mocks.
-jest.mock('expo-notifications', () => ({
-  AndroidImportance: { DEFAULT: 3, HIGH: 4, MAX: 5 },
-  SchedulableTriggerInputTypes: { DATE: 'date' },
-  setNotificationHandler: jest.fn(),
-  setNotificationChannelAsync: jest.fn(async () => null),
-  getPermissionsAsync: jest.fn(async () => ({ granted: true, status: 'granted', canAskAgain: true })),
-  requestPermissionsAsync: jest.fn(async () => ({ granted: true, status: 'granted', canAskAgain: true })),
-  scheduleNotificationAsync: jest.fn(async () => 'notification-id'),
-  cancelScheduledNotificationAsync: jest.fn(async () => undefined),
-  getAllScheduledNotificationsAsync: jest.fn(async () => []),
-}));
+jest.mock('expo-notifications', () => {
+  const { GRANTED } = jest.requireActual<typeof import('./src/testing/permission-responses')>('./src/testing/permission-responses');
+  return {
+    AndroidImportance: { DEFAULT: 3, HIGH: 4, MAX: 5 },
+    SchedulableTriggerInputTypes: { DATE: 'date' },
+    setNotificationHandler: jest.fn(),
+    setNotificationChannelAsync: jest.fn(async () => null),
+    getPermissionsAsync: jest.fn(async () => GRANTED),
+    requestPermissionsAsync: jest.fn(async () => GRANTED),
+    getExactAlarmPermissionsAsync: jest.fn(async () => GRANTED),
+    requestExactAlarmPermissionsAsync: jest.fn(async () => GRANTED),
+    scheduleNotificationAsync: jest.fn(async () => 'notification-id'),
+    cancelScheduledNotificationAsync: jest.fn(async () => undefined),
+    getAllScheduledNotificationsAsync: jest.fn(async () => []),
+  };
+});
 
 // expo-file-system's File is a native class; this in-memory stand-in lets tests read what the app wrote.
 jest.mock('expo-file-system', () => {
@@ -64,3 +69,9 @@ jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(async () => true),
   shareAsync: jest.fn(async () => undefined),
 }));
+
+// expo-constants reads the app config embedded in a native build; tests read it from app.json.
+jest.mock('expo-constants', () => {
+  const actual = jest.requireActual<{ default: object }>('expo-constants');
+  return { __esModule: true, ...actual, default: { ...actual.default, expoConfig: jest.requireActual('./app.json').expo } };
+});

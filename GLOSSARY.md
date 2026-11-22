@@ -64,6 +64,10 @@ _Avoid_: Rest clock, break timer
 How long the Rest Timer counts down: the Exercise's own rest time if it has one, otherwise the lifter's default rest time (3:00 to start with).
 _Avoid_: Rest period, rest duration
 
+**On-time Alerts**:
+The phone's permission for the Rest Timer to tell the lifter rest is over exactly when it ends, rather than possibly late to save battery. Some phones withhold it until the lifter allows it.
+_Avoid_: Exact alarms (except when naming Android's permission), on-time notifications
+
 **Warm-up Set**:
 A Set flagged as preparation; it is excluded from Personal Records and progress figures.
 _Avoid_: Ramp set
