@@ -13,10 +13,6 @@ import { renderApp } from '@/testing/render-app';
 
 const T0 = new Date(2026, 10, 9, 18, 0, 0);
 
-/**
- * What the phone has scheduled. The expo-notifications mock is backed by this map so tests
- * check what would actually fire, not which calls were made.
- */
 let scheduled: Map<string, Date>;
 
 beforeEach(() => {
@@ -36,12 +32,10 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  // Let notification work finish against this test's schedule, not the next one's.
   await scheduledTimes();
   jest.restoreAllMocks();
 });
 
-/** The end times of every scheduled notification, once pending notification work has settled. */
 async function scheduledTimes(): Promise<Date[]> {
   await act(async () => {
     for (let i = 0; i < 20; i++) await Promise.resolve();
@@ -49,7 +43,6 @@ async function scheduledTimes(): Promise<Date[]> {
   return [...scheduled.values()];
 }
 
-/** Moves the clock to `time` and lets the screen's one-second tick catch up with it. */
 async function atTime(time: Date) {
   jest.setSystemTime(time.getTime() - 1000);
   await act(async () => jest.advanceTimersByTime(1000));
@@ -59,7 +52,6 @@ function seconds(n: number) {
   return new Date(T0.getTime() + n * 1000);
 }
 
-/** A Push Workout in progress with every Set's weight filled in, shown on the Active Workout screen at T0. */
 async function showPushWorkout(db = createSeededTestDatabase()) {
   const id = startWorkout(db, { routineId: 'push', now: T0 });
   for (const workoutExercise of getWorkout(db, id).exercises) {
@@ -237,7 +229,6 @@ describe('Rest Timer on launch', () => {
   // The data is set up before the app renders, which starts fake timers at the real time.
   beforeEach(() => jest.useRealTimers());
 
-  /** A Push Workout whose first Set was completed `secondsAgo` before the app was killed. */
   function restedBeforeKill(secondsAgo: number) {
     const db = createSeededTestDatabase();
     const id = startWorkout(db, { routineId: 'push', now: new Date() });
@@ -282,7 +273,6 @@ describe('Rest Timer on launch', () => {
 describe('Rest Timer after a JSON import', () => {
   beforeEach(() => jest.useRealTimers());
 
-  /** A Workout in progress, resting until `restSeconds` from now. */
   function resting(db = createSeededTestDatabase(), restSeconds = 180) {
     const id = startWorkout(db, { routineId: 'push', now: new Date() });
     const [set] = getWorkout(db, id).exercises[0].sets;
@@ -291,7 +281,6 @@ describe('Rest Timer after a JSON import', () => {
     return db;
   }
 
-  /** Imports `backup` from Settings, confirming the replacement. */
   async function importBackup(backup: ReturnType<typeof exportBackup>) {
     const uri = 'file:///cache/DocumentPicker/backup.json';
     const file = new File(uri);

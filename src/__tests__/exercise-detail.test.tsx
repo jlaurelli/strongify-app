@@ -16,10 +16,6 @@ type LoggedSetInput = {
   isWarmUp?: boolean;
 };
 
-/**
- * Logs a finished past Workout with the given Sets of one Exercise, typed the way the lifter
- * would: a load is stored in the Display Unit at the time, so `unit` switches it first.
- */
 function logWorkout(db: Database, exerciseId: string, name: string, day: string, sets: LoggedSetInput[]): string {
   const startedAt = new Date(`${day}T18:00:00Z`);
   const workoutId = logPastWorkout(db, { name, startedAt, finishedAt: new Date(`${day}T19:00:00Z`) });
@@ -36,7 +32,6 @@ function logWorkout(db: Database, exerciseId: string, name: string, day: string,
   return workoutId;
 }
 
-/** A weight × reps Exercise logged in kg one week and in lb the next, with a Warm-up Set. */
 function seedMixedUnitBench(db: Database) {
   const id = createExercise(db, { name: 'Floor Press', kind: 'weightReps' });
   const older = logWorkout(db, id, 'Push A', '2026-03-02', [
@@ -81,13 +76,10 @@ describe('Exercise detail', () => {
     await renderApp(db, `/exercises/${id}`);
 
     const records = within(screen.getByTestId('personal-records'));
-    // 225 lb is 102.06 kg: heavier than 100 kg, shown rounded in kg.
     expect(records.getByLabelText('Heaviest weight: 102 kg × 3')).toBeOnTheScreen();
-    // 100 kg × 5 estimates 116.67 kg; 225 lb × 3 only 112.27 kg.
     expect(records.getByLabelText('Best Estimated 1RM: 116.5 kg, from 100 kg × 5')).toBeOnTheScreen();
     expect(records.getByLabelText('Most reps at 102 kg: 3 reps')).toBeOnTheScreen();
     expect(records.getByLabelText('Most reps at 100 kg: 5 reps')).toBeOnTheScreen();
-    // The Warm-up Set of 20 kg × 15 sets no record.
     expect(records.queryByLabelText(/\b20 kg/)).not.toBeOnTheScreen();
   });
 
@@ -131,7 +123,6 @@ describe('Exercise detail', () => {
   });
 
   describe('progress charts', () => {
-    /** A day relative to today, as YYYY-MM-DD, so the ranges always split the Workouts the same way. */
     const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
     function seedThreeEras(db: Database) {
@@ -148,7 +139,6 @@ describe('Exercise detail', () => {
       await renderApp(db, `/exercises/${id}`);
 
       const charts = within(screen.getByTestId('progress-charts'));
-      // 90 kg × 3 estimates 99 kg; 60 kg × 20 is too many reps to estimate from.
       expect(charts.getByLabelText('Estimated 1RM: 1 Workout, first 99 kg, last 99 kg, best 99 kg')).toBeOnTheScreen();
       expect(charts.getByLabelText('Heaviest weight: 1 Workout, first 90 kg, last 90 kg, best 90 kg')).toBeOnTheScreen();
 

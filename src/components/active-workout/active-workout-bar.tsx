@@ -11,12 +11,6 @@ import { useTheme } from '@/hooks/use-theme';
 
 import { restSecondsLeft } from './rest-timer';
 
-/**
- * The persistent bar shown while a Workout is in progress: its name, running clock and any
- * Rest Timer countdown. Tapping
- * it expands the Active Workout screen. Tab screens render it at their foot, which native tabs
- * place directly above the tab bar; only the focused screen's bar is drawn.
- */
 export function ActiveWorkoutBar() {
   // Native tabs keep every tab mounted; unfocused ones skip the read and the clock tick.
   return useIsFocused() ? <FocusedBar /> : null;

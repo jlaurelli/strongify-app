@@ -6,11 +6,6 @@ import { useAction } from '@/hooks/use-action';
 
 import { Sheet, SheetTextField } from './sheet';
 
-/**
- * Wraps a Workout's title (its `children`): tapping it opens a panel to rename the Workout and
- * write its notes, saved when the panel closes. An empty name is refused and the panel stays open.
- * Works on any Workout, active or finished.
- */
 export function WorkoutDetailsButton({
   workout,
   style,

@@ -13,7 +13,6 @@ export type PersonalRecord =
 
 type Candidate = { key: string; score: number; record: PersonalRecord };
 
-/** The current Personal Records for an Exercise, from all its logged Sets. */
 export function personalRecords<K extends ExerciseKind>(
   kind: K,
   sets: readonly LoggedSet<K>[],
@@ -21,12 +20,6 @@ export function personalRecords<K extends ExerciseKind>(
   return [...bestByKey(kind, sets).values()].map((c) => c.record);
 }
 
-/**
- * Personal Records set by a Workout: those where a Workout Set strictly beats
- * everything in `history`. The first time an Exercise is done, its overall
- * records all count as new; a per-weight record only counts once that exact
- * weight has been lifted before.
- */
 export function newPersonalRecords<K extends ExerciseKind>(
   kind: K,
   history: readonly LoggedSet<K>[],
@@ -51,7 +44,6 @@ const PER_WEIGHT_RECORDS: ReadonlySet<PersonalRecord['type']> = new Set([
   'mostRepsAtAddedLoad',
 ]);
 
-/** Best candidate per record key; ties keep the earliest Set. */
 function bestByKey<K extends ExerciseKind>(
   kind: K,
   sets: readonly LoggedSet<K>[],
@@ -119,7 +111,6 @@ function candidatesFor<K extends ExerciseKind>(kind: K, set: LoggedSet<K>): Cand
   }
 }
 
-/** Identifies an exact mass to the gram, so equal masses entered in different units match. */
 function massKey(weight: Weight): number {
   return Math.round(toKg(weight) * 1000);
 }

@@ -15,7 +15,6 @@ export type RuleViolationCode =
   | 'invalidBackup'
   | 'invalidCustomisedState';
 
-/** An operation was refused because it would break a rule of the domain. */
 export class RuleViolation extends Error {
   constructor(
     readonly code: RuleViolationCode,
@@ -26,10 +25,6 @@ export class RuleViolation extends Error {
   }
 }
 
-/**
- * Throws a RuleViolation unless an Exercise or Routine, as a write would leave it, has flags
- * that make sense together (see `customisedStateProblem`).
- */
 export function assertValidCustomisedState(what: 'Exercise' | 'Routine', result: CustomisedFlags & { name: string }): void {
   const problem = customisedStateProblem(result);
   if (problem) throw new RuleViolation('invalidCustomisedState', `${what} "${result.name}" ${problem}`);

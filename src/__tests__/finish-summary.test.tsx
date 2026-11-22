@@ -17,7 +17,6 @@ import {
 import { createSeededTestDatabase } from '@/db/testing/test-database';
 import { renderApp } from '@/testing/render-app';
 
-/** Starts Push and logs every Set at `weight` kg × `reps`; returns the Workout's id. */
 function logPush(db: Database, weight: number, reps: number, startedAt = new Date()): string {
   const id = startWorkout(db, { routineId: 'push', now: startedAt });
   for (const { sets } of getWorkout(db, id).exercises) {
@@ -29,7 +28,6 @@ function logPush(db: Database, weight: number, reps: number, startedAt = new Dat
   return id;
 }
 
-/** A finished Push Workout a week ago, every Set at `weight` kg × `reps`. */
 function pushLastWeek(db: Database, weight: number, reps: number) {
   const startedAt = new Date(Date.now() - 7 * 24 * 3600 * 1000);
   finishWorkout(db, logPush(db, weight, reps, startedAt), new Date(startedAt.getTime() + 3600 * 1000));
@@ -77,13 +75,11 @@ describe('Finishing a Workout', () => {
   });
 });
 
-/** Push routine's structure as [Exercise name, Target Set count]. */
 function pushStructure(db: Database) {
   return getRoutine(db, 'push').exercises.map((e) => [e.exercise.name, e.targetSets.length]);
 }
 
 describe('Updating the Routine', () => {
-  /** An Active Push Workout without its last Exercise and with one Bench Press Set fewer. */
   function changedPush(db: Database) {
     const id = logPush(db, 100, 5);
     const { exercises } = getWorkout(db, id);
@@ -140,7 +136,6 @@ describe('Saving as a new Routine', () => {
   it('creates a Routine with the name given, from what was logged', async () => {
     const db = createSeededTestDatabase();
     const id = startWorkout(db, { now: new Date(2026, 10, 9, 18, 30) });
-    // An empty Workout with one Exercise added and two Sets logged.
     const workoutExercise = addExerciseToWorkout(db, id, 'pull-up');
     for (const reps of [8, 6]) {
       const setId = addSet(db, workoutExercise);

@@ -20,7 +20,6 @@ import { isFinished } from '@/domain/workout-state';
 import { useAction } from '@/hooks/use-action';
 import { useTheme } from '@/hooks/use-theme';
 
-/** A finished Workout as logged, in the Display Unit. Opening it only reads; edits and deleting are taps. */
 export default function WorkoutDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useTheme();
@@ -107,7 +106,6 @@ export default function WorkoutDetailScreen() {
   );
 }
 
-/** Deletes the Workout after confirmation and returns to History. */
 function DeleteWorkoutButton({ workout }: { workout: { id: string; name: string } }) {
   const act = useAction();
   const confirm = () =>

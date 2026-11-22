@@ -9,14 +9,6 @@ import { listExercises } from '@/db/exercises';
 import { searchExercises } from '@/domain/exercise';
 import { useTheme } from '@/hooks/use-theme';
 
-/**
- * A searchable list of the active Exercises (Archived ones are hidden).
- * Tapping one calls `onPick` with its id; the caller decides what that means
- * (open its editor, add it to a Workout or a Routine, swap it in).
- *
- * It scrolls itself, so put it in a `Screen` with `scroll={false}` (or another
- * flex: 1 container), not inside a ScrollView.
- */
 export function ExercisePicker({ onPick }: { onPick: (exerciseId: string) => void }) {
   const colors = useTheme();
   const [query, setQuery] = useState('');

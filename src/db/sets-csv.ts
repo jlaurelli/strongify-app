@@ -7,12 +7,6 @@ import * as schema from './schema';
 
 const HEADER = ['date', 'workout', 'exercise', 'set_number', 'warm_up', 'weight', 'unit', 'reps', 'duration_seconds'];
 
-/**
- * Every completed Set as CSV (RFC 4180, CRLF line endings), one row per Set, in Workout
- * and Set order. The date is the Workout's start date on this phone; weights keep the
- * value and unit as entered (ADR 0002). set_number is the Set's position among all its
- * Exercise's Sets, Warm-up Sets included (the warm_up column flags them), counting from 1.
- */
 export function exportSetsCsv(db: Database): string {
   const rows = db
     .select({

@@ -10,17 +10,12 @@ import { localDate, localTime, parseLocalDateTime } from '@/domain/local-date';
 import { useAction } from '@/hooks/use-action';
 import { useTheme } from '@/hooks/use-theme';
 
-/** A Workout's date and times as the lifter types them: YYYY-MM-DD and 24-hour HH:MM. */
 export type TimesDraft = { date: string; start: string; end: string };
 
 export function timesDraft(startedAt: Date, finishedAt: Date): TimesDraft {
   return { date: localDate(startedAt), start: localTime(startedAt), end: localTime(finishedAt) };
 }
 
-/**
- * The moments a draft names, or null after telling the lifter how to write them. Whether the end
- * comes after the start is a rule the data access enforces, so it isn't checked here.
- */
 export function readTimesDraft(draft: TimesDraft): { startedAt: Date; finishedAt: Date } | null {
   const startedAt = parseLocalDateTime(draft.date, draft.start);
   const finishedAt = parseLocalDateTime(draft.date, draft.end);
@@ -32,7 +27,6 @@ export function readTimesDraft(draft: TimesDraft): { startedAt: Date; finishedAt
   return null;
 }
 
-/** Text boxes for a Workout's date, start time and end time. */
 export function TimesFields({ draft, onChange }: { draft: TimesDraft; onChange: (draft: TimesDraft) => void }) {
   return (
     <>
@@ -43,10 +37,6 @@ export function TimesFields({ draft, onChange }: { draft: TimesDraft; onChange: 
   );
 }
 
-/**
- * A finished Workout's start and end times; tapping opens a panel to change its date and times,
- * saved when the panel closes. An end before the start is refused and the panel stays open.
- */
 export function WorkoutTimesButton({ workout }: { workout: { id: string; startedAt: Date; finishedAt: Date } }) {
   const colors = useTheme();
   const act = useAction();

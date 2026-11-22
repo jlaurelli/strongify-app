@@ -8,7 +8,6 @@ import { useActiveWorkout } from '@/hooks/use-active-workout';
 import { useCollapseActiveWorkout } from '@/hooks/use-end-workout';
 import { useTheme } from '@/hooks/use-theme';
 
-/** The Active Workout, presented over the tabs. Opening it only reads; every write is a tap. */
 export default function ActiveWorkoutRoute() {
   const workout = useActiveWorkout();
   if (workout) return <ActiveWorkoutScreen workout={workout} />;

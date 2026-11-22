@@ -23,7 +23,6 @@ import {
 const exportedAt = new Date(Date.UTC(2026, 10, 9, 12, 0));
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 10, day, hour, minute);
 
-/** A lifter's data: settings, custom and edited Exercises and Routines, a past Workout and an Active Workout. */
 function databaseWithHistory() {
   const db = createSeededTestDatabase();
   updateSettings(db, { theme: 'light', defaultRestSeconds: 150 });
@@ -59,7 +58,6 @@ function databaseWithHistory() {
   return db;
 }
 
-/** Exports, edits the plain JSON the way a person with a text editor might, and returns it as file text. */
 function editedBackup(db: Database, edit: (backup: any) => void): string {
   const backup = JSON.parse(JSON.stringify(exportBackup(db, exportedAt)));
   edit(backup);
@@ -151,7 +149,6 @@ describe('JSON import', () => {
       backup.settings.displayUnit = 'kg';
       backup.workouts.pop();
     });
-    // Simulates the phone failing mid-write (e.g. storage full) once old data is deleted and new rows are going in.
     db.$client.exec(`CREATE TRIGGER fail_mid_import BEFORE INSERT ON sets BEGIN SELECT RAISE(ABORT, 'disk full'); END`);
 
     expect(() => importBackup(db, text)).toThrow('disk full');

@@ -17,7 +17,6 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-/** Taps a button on the last Alert shown. */
 async function pressAlertButton(text: string) {
   const calls = jest.mocked(Alert.alert).mock.calls;
   const button = calls.at(-1)?.[2]?.find((b) => b.text === text);
@@ -25,10 +24,6 @@ async function pressAlertButton(text: string) {
   await act(async () => button.onPress?.());
 }
 
-/**
- * Logs a finished Push Workout on a day of March 2026, 18:00 for `minutes`, every Set at
- * `weight` kg × 5 except Bench Press's first Set, which can be heavier. Returns its id.
- */
 function logPush(
   db: Database,
   day: number,
@@ -159,7 +154,6 @@ describe('Editing a finished Workout', () => {
     await fireEvent.changeText(screen.getByLabelText('Workout notes'), 'Felt strong');
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Add Exercise' }));
-    // The Exercises tab is mounted too, with its own search: pick from the open panel.
     const sheet = within(screen.getByTestId('sheet'));
     await fireEvent.changeText(sheet.getByLabelText('Search Exercises'), 'plank');
     await fireEvent.press(sheet.getByRole('button', { name: 'Plank' }));
@@ -173,7 +167,6 @@ describe('Editing a finished Workout', () => {
     expect(within(screen.getByTestId('workout-exercise-5')).getByText('1:00')).toBeOnTheScreen();
   });
 
-  /** Opens the date and times panel and types into it. */
   async function typeTimes({ date, start, end }: { date?: string; start?: string; end?: string }) {
     await fireEvent.press(screen.getByRole('button', { name: 'Change date and times' }));
     const sheet = within(screen.getByTestId('sheet'));
@@ -276,7 +269,6 @@ describe('Logging a past Workout', () => {
     await fillForm({ date: '2026-03-01', start: '7:00', end: '08:10' });
     await fireEvent.press(screen.getByRole('button', { name: 'Log Workout' }));
 
-    // Nothing is completed yet, so History doesn't list it; the editor opens it by id.
     expect(listWorkouts(db)).toEqual([]);
     const [, , id] = app.getPathname().split('/');
     const workout = getWorkout(db, id);

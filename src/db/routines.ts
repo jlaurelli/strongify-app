@@ -62,7 +62,6 @@ export function getRoutine(db: Database, id: string): RoutineDetail {
   };
 }
 
-/** The Routine, Archived or not, or null if there is none (for example a stale link). */
 export function findRoutine(db: Database, id: string): RoutineDetail | null {
   const exists = db.select({ id: schema.routines.id }).from(schema.routines).where(eq(schema.routines.id, id)).get();
   return exists ? getRoutine(db, id) : null;
@@ -77,7 +76,6 @@ export function createRoutine(db: Database, content: RoutineContent): string {
   });
 }
 
-/** Replaces a Routine's name and contents. Saving a built-in makes it Customised. */
 export function saveRoutine(db: Database, id: string, content: RoutineContent): void {
   db.transaction((tx) => {
     const routine = getRoutine(tx, id);
@@ -89,10 +87,6 @@ export function saveRoutine(db: Database, id: string, content: RoutineContent): 
   });
 }
 
-/**
- * Archives a Routine that Workouts came from, or a built-in (so the catalog sync leaves it
- * removed); deletes any other. Workouts started from it are never changed.
- */
 export function removeRoutine(db: Database, id: string): 'archived' | 'deleted' {
   return db.transaction((tx) => {
     const routine = getRoutine(tx, id);
@@ -108,16 +102,10 @@ export function removeRoutine(db: Database, id: string): 'archived' | 'deleted' 
   });
 }
 
-/** A new Routine with the Workout's structure, targeting what was logged. */
 export function createRoutineFromWorkout(db: Database, workoutId: string, name: string): string {
   return db.transaction((tx) => createRoutine(tx, { name, exercises: workoutContents(tx, workoutId) }));
 }
 
-/**
- * Gives a Routine the structure of a Workout started from it. Exercises the
- * Routine already had keep their Target Sets (the last one repeated for any
- * extra Sets); new Exercises target what was logged.
- */
 export function updateRoutineFromWorkout(db: Database, routineId: string, workoutId: string): void {
   db.transaction((tx) => {
     const routine = getRoutine(tx, routineId);
@@ -162,7 +150,6 @@ function insertContents(db: Database, routineId: string, content: RoutineContent
   });
 }
 
-/** The Routine's structure, for comparing with a Workout. Null if it no longer exists or is Archived. */
 export function routineStructure(db: Database, routineId: string) {
   const routine = db
     .select()

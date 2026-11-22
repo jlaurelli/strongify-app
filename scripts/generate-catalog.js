@@ -1,6 +1,3 @@
-// Generates src/domain/catalog.ts from docs/built-in-catalog.md.
-// Usage: npm run generate:catalog
-
 const fs = require('fs');
 const path = require('path');
 
@@ -37,7 +34,6 @@ for (const line of md.split('\n')) {
 }
 
 const slug = (s) => s.toLowerCase().replace(/\s+/g, '-');
-// Emits a value as a safely escaped single-quoted string literal.
 const str = (s) => `'${JSON.stringify(s).slice(1, -1).replace(/'/g, "\\'")}'`;
 
 const out = `// Generated from docs/built-in-catalog.md by scripts/generate-catalog.js. Do not edit by hand.

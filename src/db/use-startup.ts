@@ -9,10 +9,6 @@ import { tidyAbandonedEdits } from './workouts';
 
 let preparation: Promise<void> | undefined;
 
-/**
- * Runs migrations, syncs the built-in catalog, and tidies finished Workouts whose edit was
- * abandoned when the app was last closed. Happens once per app launch.
- */
 export function prepareDatabase(): Promise<void> {
   preparation ??= migrate(db, migrations).then(() => {
     syncBuiltIns(db);
@@ -21,10 +17,8 @@ export function prepareDatabase(): Promise<void> {
   return preparation;
 }
 
-/** App startup: the database is being prepared, is ready to use, or could not be prepared. */
 export type Startup = { status: 'loading' } | { status: 'ready'; db: Database } | { status: 'failed'; error: Error };
 
-/** Where app startup is: Loading until the on-device Database is prepared, then Ready or Failed. */
 export function useStartup(): Startup {
   const [state, setState] = useState<Startup>({ status: 'loading' });
 

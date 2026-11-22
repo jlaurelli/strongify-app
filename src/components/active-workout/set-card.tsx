@@ -14,7 +14,6 @@ import { useTheme } from '@/hooks/use-theme';
 import { SetFieldInput } from './set-field-input';
 import { isTouched, markTouched } from './touched-fields';
 
-/** One Set of the current Exercise: its label, Previous, an input per field, and Set-level actions. */
 export function SetCard({
   workoutExercise,
   set,

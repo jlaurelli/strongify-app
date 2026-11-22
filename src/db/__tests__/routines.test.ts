@@ -116,7 +116,6 @@ describe('routines', () => {
       const now = new Date(2026, 10, 1, 9);
       const workoutId = startWorkout(db, { routineId: 'push', now });
       const workout = getWorkout(db, workoutId);
-      // Keep only bench (3 sets + 1 extra) and add dips.
       for (const workoutExercise of workout.exercises.slice(1)) {
         db.delete(schema.workoutExercises).where(eq(schema.workoutExercises.id, workoutExercise.id)).run();
       }

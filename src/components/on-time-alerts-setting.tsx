@@ -6,15 +6,9 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { allowOnTimeAlerts, onTimeAlertsAllowed } from '@/io/rest-timer-notification';
 
-/**
- * Shown in Settings only when the phone doesn't allow On-time Alerts (the default on Android 14+):
- * explains it and opens the system setting.
- */
 export function OnTimeAlertsSetting() {
   const [allowed, setAllowed] = useState(true);
 
-  // Settings stays mounted as a tab, and the lifter can change the permission in the phone's own
-  // settings, so it is checked again each time the app comes back to the foreground.
   useEffect(() => {
     let current = true;
     const check = () =>

@@ -8,7 +8,6 @@ import { formatDuration } from '@/domain/duration';
 import type { PersonalRecord } from '@/domain/personal-records';
 import { displayCalculatedKg, toKg, type WeightUnit } from '@/domain/weight';
 
-/** An Exercise's current Personal Records, one row each, with values in the Display Unit. */
 export function PersonalRecordsList({
   records,
   displayUnit,
@@ -54,7 +53,6 @@ const ORDER: PersonalRecord['type'][] = [
   'mostRepsAtAddedLoad',
 ];
 
-/** Overall records first, then the per-weight ones from heaviest to lightest. */
 function inDisplayOrder(records: readonly PersonalRecord[]): PersonalRecord[] {
   return [...records].sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type) || loadKg(b) - loadKg(a));
 }

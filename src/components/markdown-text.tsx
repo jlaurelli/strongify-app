@@ -3,11 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 
-/**
- * Shows a Markdown document bundled with the app, such as docs/privacy-policy.md. It understands
- * only what those documents use below their title: `##` headings and paragraphs separated by blank
- * lines. The caller leaves out the `#` title, which the screen header shows.
- */
 export function MarkdownText({ markdown }: { markdown: string }) {
   return (
     <View style={styles.document}>

@@ -12,16 +12,9 @@ import { isFinished } from '@/domain/workout-state';
 import { useAction } from '@/hooks/use-action';
 import { useWorkoutView } from '@/hooks/use-active-workout';
 
-/**
- * Editing a finished Workout with the Active Workout's controls, which write as the lifter taps.
- * A finished Workout never starts the Rest Timer. Leaving, by Done or by going back, tidies it up
- * (Sets left incomplete are dropped); with nothing completed it offers to keep editing or delete
- * the Workout. Opening it only reads.
- */
 export default function EditWorkoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const workout = useWorkoutView(id);
-  // Only a finished Workout is being edited; the others just show a message.
   const leave = useLeaveEditing(id, workout && isFinished(workout) ? workout.name : null);
 
   if (!workout || !isFinished(workout)) {
@@ -50,17 +43,9 @@ export default function EditWorkoutScreen() {
   );
 }
 
-/**
- * Every way out of the editor saves the edits first. Done shows the Workout; going back (or any
- * other navigation away) carries on where it was going. With nothing completed there is nothing
- * to keep, so leaving offers to keep editing or delete the Workout instead.
- * `name` is the Workout being edited, or null when there is nothing to hold the lifter for.
- * Returns Done's handler.
- */
 function useLeaveEditing(id: string, name: string | null): () => void {
   const act = useAction();
   const navigation = useNavigation();
-  // Set once the edits are saved or the Workout deleted; the screen then lets the lifter go.
   const [exit, setExit] = useState<(() => void) | null>(null);
 
   useEffect(() => {

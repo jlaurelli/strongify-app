@@ -17,10 +17,6 @@ import { useAction } from '@/hooks/use-action';
 import { useCollapseActiveWorkout } from '@/hooks/use-end-workout';
 import { useTheme } from '@/hooks/use-theme';
 
-/**
- * Shown after Finish: the 🏆 new Personal Records, the offer to update the Routine when the
- * Workout's structure changed, and saving the Workout as a new Routine. Opening it only reads.
- */
 export default function WorkoutSummaryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const summary = useRead((db) => readSummary(db, id));
@@ -73,7 +69,6 @@ function readSummary(db: Database, workoutId: string) {
   };
 }
 
-/** "Update <Routine> with these changes?" Answering either way puts the question away. */
 function UpdateRoutine({ workoutId, routine }: { workoutId: string; routine: { id: string; name: string } }) {
   const act = useAction();
   const colors = useTheme();

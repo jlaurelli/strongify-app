@@ -24,11 +24,6 @@ export type RoutineDraft = {
   exercises: readonly { exercise: ExerciseRow; targetSets: readonly SetValues[] }[];
 };
 
-/**
- * Edits a Routine's name, its ordered Exercises and their Target Sets, all held on screen until
- * Save. Every Target Set value is optional. A typed weight is in the Display Unit; one left
- * alone keeps the unit it was entered in.
- */
 export function RoutineEditor({
   initial,
   onSave,
@@ -151,7 +146,6 @@ export function RoutineEditor({
             <ActionButton
               label="Add Set"
               accessibilityLabel={`Add Set to ${exerciseName}`}
-              // A new Target Set repeats the last one, so "3 × 5 at 100 kg" is two taps after the first.
               onPress={() =>
                 update(index, (e) => ({ ...e, targetSets: [...e.targetSets, e.targetSets.at(-1) ?? EMPTY_SET_VALUES] }))
               }
@@ -186,7 +180,6 @@ function withValue(target: SetValues, field: SetField, value: number | null, dis
   return { ...target, [field]: value };
 }
 
-/** A number field that may be left empty; keeps what is typed as text so "102." survives. */
 function TargetValueInput({
   accessibilityLabel,
   placeholder,
@@ -221,7 +214,6 @@ function TargetValueInput({
   );
 }
 
-/** The typed number; null when cleared; undefined while it isn't a valid number yet. */
 function parse(text: string, decimal: boolean): number | null | undefined {
   const trimmed = text.trim().replace(',', '.');
   if (trimmed === '') return null;

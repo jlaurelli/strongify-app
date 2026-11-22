@@ -5,10 +5,6 @@ import { useRead } from '@/components/database-provider';
 import { discardAndStartWorkout, getActiveWorkout, startWorkout } from '@/db/workouts';
 import { useAction } from '@/hooks/use-action';
 
-/**
- * Starts the Active Workout, empty or from a Routine, and opens it. Only one Active Workout
- * exists: if one is in progress, the lifter chooses to resume it or discard it and start anew.
- */
 export function useStartWorkout(): (routineId?: string) => void {
   const act = useAction();
   const router = useRouter();

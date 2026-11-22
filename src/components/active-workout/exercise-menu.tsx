@@ -13,7 +13,6 @@ import { useAction } from '@/hooks/use-action';
 
 import { Sheet, SheetTextField } from './sheet';
 
-/** The parts of a Workout's Exercise that its menu needs. */
 export type MenuWorkoutExercise = {
   id: string;
   exercise: Pick<ExerciseRow, 'name' | 'kind'>;
@@ -21,11 +20,6 @@ export type MenuWorkoutExercise = {
   sets: { completedAt: Date | null }[];
 };
 
-/**
- * "⋯" beside an Exercise in a Workout: opens a panel for its notes and to move, swap or remove it.
- * Works on any Workout, active or finished. Moves, swaps and removals are written straight away;
- * notes are saved when the panel closes.
- */
 export function ExerciseMenu({
   workoutExercise,
   position,
@@ -33,7 +27,6 @@ export function ExerciseMenu({
   onRemoved,
 }: {
   workoutExercise: MenuWorkoutExercise;
-  /** Where the Exercise is in the Workout (0-based), and how many Exercises the Workout has. */
   position: number;
   count: number;
   onRemoved?: () => void;
@@ -63,7 +56,6 @@ export function ExerciseMenu({
 
   const move = (toIndex: number) => act((db) => moveWorkoutExercise(db, workoutExercise.id, toIndex));
 
-  // Sets carry over to an Exercise of the same Kind; otherwise they are cleared, so ask first.
   const swap = (exerciseId: string) => {
     const swapNow = () => {
       setSwapping(false);

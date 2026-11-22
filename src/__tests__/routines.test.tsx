@@ -9,10 +9,8 @@ import { renderApp } from '@/testing/render-app';
 
 const kg = (value: number) => ({ value, unit: 'kg' as const });
 
-/** The Routine editor on screen; every tab stays mounted, so queries look only inside it. */
 const editor = () => within(screen.getByTestId('routine-editor-screen'));
 
-/** Taps the button labelled `label` in the confirmation the app last showed. */
 async function confirm(alert: jest.SpyInstance<void, Parameters<typeof Alert.alert>>, label: string) {
   const buttons = alert.mock.lastCall?.[2] ?? [];
   const button = buttons.find((b) => b.text === label);
@@ -20,7 +18,6 @@ async function confirm(alert: jest.SpyInstance<void, Parameters<typeof Alert.ale
   await act(async () => button.onPress?.());
 }
 
-/** Picks an Exercise in the editor's Exercise picker. */
 async function addExercise(search: string, name: string) {
   await fireEvent.press(editor().getByRole('button', { name: 'Add Exercise' }));
   const picker = within(screen.getByTestId('routine-exercise-picker'));
@@ -43,7 +40,6 @@ describe('Routines', () => {
     await fireEvent.changeText(editor().getByLabelText('Weight, Set 1 of Bench Press (Barbell)'), '60');
     await fireEvent.changeText(editor().getByLabelText('Reps, Set 1 of Bench Press (Barbell)'), '8');
     await fireEvent.press(editor().getByRole('button', { name: 'Add Set to Bench Press (Barbell)' }));
-    // The new Target Set repeats the last one; its weight can be left out.
     expect(editor().getByLabelText('Reps, Set 2 of Bench Press (Barbell)')).toHaveDisplayValue('8');
     await fireEvent.changeText(editor().getByLabelText('Weight, Set 2 of Bench Press (Barbell)'), '');
 
@@ -109,7 +105,6 @@ describe('Routines', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Edit Arms' }));
     await fireEvent.press(editor().getByRole('button', { name: 'Remove Routine' }));
     expect(alert).toHaveBeenLastCalledWith('Remove Arms?', expect.any(String), expect.any(Array));
-    // Nothing changes until the lifter confirms.
     expect(listRoutines(db).map((r) => r.name)).toContain('Arms');
 
     await confirm(alert, 'Remove');

@@ -5,10 +5,6 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/**
- * One field of a Set: a large number the lifter can type into (numeric keyboard) or step with
- * − and +. While untouched it shows the Placeholder in grey, which is what completing would log.
- */
 export function SetFieldInput({
   label,
   unit,
@@ -20,17 +16,13 @@ export function SetFieldInput({
 }: {
   label: string;
   unit: string;
-  /** The value shown: the Set's own value, or its Placeholder while untouched. */
   value: number | null;
   untouched: boolean;
   integer: boolean;
-  /** A typed value, or null when cleared. */
   onChange: (value: number | null) => void;
-  /** A tap of − (-1) or + (1). */
   onStep: (sign: 1 | -1) => void;
 }) {
   const colors = useTheme();
-  // What the lifter is typing, kept as text so "102." survives until the next digit.
   const [draft, setDraft] = useState<string | null>(null);
   const formatted = value === null ? '' : String(value);
 
@@ -80,7 +72,6 @@ export function SetFieldInput({
   );
 }
 
-/** The typed number; null when cleared; undefined while it isn't a valid number yet. */
 function parse(text: string, integer: boolean): number | null | undefined {
   const trimmed = text.trim().replace(',', '.');
   if (trimmed === '') return null;

@@ -11,7 +11,6 @@ import { getSettings } from './settings';
 export const BACKUP_FORMAT = 'strongify-backup';
 export const BACKUP_VERSION = 1;
 
-/** A moment as an ISO 8601 UTC string with milliseconds, e.g. "2026-11-09T12:00:00.000Z". */
 export type Timestamp = string;
 
 export type BackupExercise = {
@@ -25,7 +24,6 @@ export type BackupExercise = {
   createdAt: Timestamp;
 };
 
-/** A Target Set's planned values. `load` is the weight, or the Added Load, exactly as entered (ADR 0002). */
 export type BackupTargetSet = SetValues;
 
 export type BackupRoutine = {
@@ -35,11 +33,9 @@ export type BackupRoutine = {
   customised: boolean;
   archived: boolean;
   createdAt: Timestamp;
-  /** In order. */
   exercises: { exerciseId: string; targetSets: BackupTargetSet[] }[];
 };
 
-/** A logged Set; `load` exactly as entered (ADR 0002). `completedAt` is null only in the Active Workout. */
 export type BackupSet = SetValues & { isWarmUp: boolean; completedAt: Timestamp | null };
 
 export type BackupWorkout = {
@@ -47,11 +43,9 @@ export type BackupWorkout = {
   name: string;
   routineId: string | null;
   startedAt: Timestamp;
-  /** Null for the Active Workout. */
   finishedAt: Timestamp | null;
   notes: string | null;
   restEndsAt: Timestamp | null;
-  /** In order, each with its Sets in order. */
   exercises: { exerciseId: string; notes: string | null; sets: BackupSet[] }[];
 };
 
@@ -123,10 +117,6 @@ function exportRoutines(db: Database): BackupRoutine[] {
     }));
 }
 
-/**
- * Every Workout. One that is Being Edited is written as leaving the editor would save it, with
- * only its completed Sets, and left out when nothing is completed, so import never refuses it.
- */
 function exportWorkouts(db: Database): BackupWorkout[] {
   const workoutExercises = db.select().from(schema.workoutExercises).orderBy(asc(schema.workoutExercises.position)).all();
   const setRows = db.select().from(schema.sets).orderBy(asc(schema.sets.position)).all();

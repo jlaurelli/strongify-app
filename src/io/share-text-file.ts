@@ -8,10 +8,6 @@ export class SharingUnavailable extends Error {
   }
 }
 
-/**
- * Writes `text` to a file named `name` in the app's cache and opens the share sheet with it,
- * so the lifter can save it to Drive or send it somewhere. Resolves when the sheet closes.
- */
 export async function shareTextFile(name: string, text: string, mimeType: string, dialogTitle: string): Promise<void> {
   if (!(await Sharing.isAvailableAsync())) throw new SharingUnavailable();
   const file = new File(Paths.cache, name);

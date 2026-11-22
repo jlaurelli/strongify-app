@@ -37,7 +37,6 @@ const at = (day: number, hour: number, minute = 0) => new Date(2026, 10, day, ho
 const seconds = (date: Date, s: number) => new Date(date.getTime() + s * 1000);
 const violation = (code: string) => expect.objectContaining({ name: 'RuleViolation', code });
 
-/** Logs and finishes a one-Exercise Workout with the given sets of [load, reps]. */
 function logBench(db: Db, day: number, sets: [number, number][]) {
   const now = at(day, 9);
   const workoutId = startWorkout(db, { now });
@@ -186,7 +185,6 @@ describe('Rest Timer', () => {
     updateSet(db, set.id, { reps: 20 });
     completeSet(db, set.id, at(1, 9));
 
-    // Rest (3:00) ended 5 s ago; +15 s must not bring it back with 10 s left.
     adjustRestTimer(db, workoutId, 15, seconds(at(1, 9), 185));
     expect(getWorkout(db, workoutId).restEndsAt).toBeNull();
   });
@@ -316,7 +314,6 @@ describe('editing Workouts', () => {
     saveWorkoutEdits(db, pastId);
 
     expect(listWorkouts(db).map((w) => w.startedAt)).toEqual([at(5, 9), at(2, 9)]);
-    // The backfilled 110 kg came first, so it was a first-time record and day 5 broke nothing.
     expect(workoutRecords(db, pastId)[0].records.map((r) => r.type).sort()).toEqual(['bestEstimated1RM', 'heaviestWeight']);
     expect(exerciseHistory(db, 'bench-press-barbell').map((h) => h.startedAt)).toEqual([at(5, 9), at(2, 9)]);
   });
@@ -339,13 +336,10 @@ describe('deleting and tidying Workouts', () => {
 
   it('tidies finished Workouts left mid-edit, and leaves the Active Workout alone', () => {
     const db = createSeededTestDatabase();
-    // A finished Workout whose edit was abandoned with an extra, incomplete Set.
     const { workoutId: edited, workoutExerciseId } = logBench(db, 1, [[100, 5]]);
     addSet(db, workoutExerciseId);
-    // A past Workout logged, then abandoned before any Set was completed.
     const emptyPast = logPastWorkout(db, { startedAt: at(2, 9), finishedAt: at(2, 10) });
     addExerciseToWorkout(db, emptyPast, 'push-up');
-    // The Active Workout keeps its incomplete Set.
     const active = startWorkout(db, { now: at(3, 9) });
     addExerciseToWorkout(db, active, 'push-up');
 
