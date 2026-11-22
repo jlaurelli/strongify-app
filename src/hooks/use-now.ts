@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
 
-/**
- * The current time, re-rendering once a second. Clocks and countdowns are worked out from
- * stored timestamps against this tick; nothing running is stored.
- */
 export function useNow(): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {

@@ -1,10 +1,6 @@
 import type { ExerciseKind, LoggedSet, Performance } from '@/domain/exercise';
 import type { Weight, WeightUnit } from '@/domain/weight';
 
-/**
- * The stored fields of a Target Set or Set, independent of Exercise Kind.
- * `load` is the weight, or the Added Load for weighted bodyweight Exercises.
- */
 export type SetValues = { load: Weight | null; reps: number | null; durationSeconds: number | null };
 
 export const EMPTY_SET_VALUES: SetValues = { load: null, reps: null, durationSeconds: null };
@@ -33,7 +29,6 @@ export function columnsOf(values: SetValues): SetColumns {
   };
 }
 
-/** The fields of `values` that the Exercise Kind records, as a partial Performance. */
 export function partialPerformance<K extends ExerciseKind>(kind: K, values: SetValues): Partial<Performance<K>> {
   const result: Record<string, unknown> = {};
   if (kind === 'weightReps' && values.load) result.weight = values.load;
@@ -63,10 +58,6 @@ export function valuesFromPerformance<K extends ExerciseKind>(kind: K, performan
   };
 }
 
-/**
- * Whether a completed Set's values are exactly what its Exercise Kind records: every field the
- * Kind needs, and none it doesn't (no load on a duration Set, for example).
- */
 export function fitsKind(kind: ExerciseKind, values: SetValues): boolean {
   const performance = partialPerformance(kind, values);
   if (!isComplete(kind, performance)) return false;
@@ -79,7 +70,6 @@ export function fitsKind(kind: ExerciseKind, values: SetValues): boolean {
   );
 }
 
-/** The Set as logged, or null if it isn't completed or is missing a field its Exercise Kind needs. */
 export function loggedSetOf<K extends ExerciseKind>(
   kind: K,
   row: SetColumns & { isWarmUp: boolean; completedAt: Date | null },

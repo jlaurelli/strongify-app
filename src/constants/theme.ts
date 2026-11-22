@@ -6,7 +6,6 @@ export const Colors = {
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
     danger: '#CE2C31',
-    /** Untouched values: the Placeholder a Set will log if completed as is. */
     textPlaceholder: '#A0A4AB',
     accent: '#3B6FE0',
     onAccent: '#ffffff',

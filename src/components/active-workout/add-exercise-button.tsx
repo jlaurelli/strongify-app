@@ -10,10 +10,6 @@ import { useTheme } from '@/hooks/use-theme';
 
 import { Sheet } from './sheet';
 
-/**
- * "+ Exercise": picks an Exercise (Archived ones hidden) and adds it to the end of the Workout,
- * with one empty Set. Works on any Workout, active or finished.
- */
 export function AddExerciseButton({ workoutId, onAdded }: { workoutId: string; onAdded?: (workoutExerciseId: string) => void }) {
   const colors = useTheme();
   const act = useAction();

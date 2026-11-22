@@ -7,17 +7,10 @@ import path from 'path';
 
 import * as schema from '../schema';
 
-// A fixture is migration-fixtures/<migration tag>.sql: every app table's rows, as INSERT statements,
-// as an installed app stored them at that migration. src/db/__tests__/migrations.test.ts upgrades
-// each one; scripts/snapshot-migration-fixture.ts writes a new one before a migration is added.
-
 const MIGRATIONS = path.join(__dirname, '../migrations');
 const FIXTURES = path.join(__dirname, 'migration-fixtures');
 
-/**
- * An in-memory database opened from a fixture. Drizzle's migrator needs the better-sqlite3 driver,
- * so this is narrower than `Database`; it can still be passed wherever a `Database` is expected.
- */
+// Drizzle's migrator needs the better-sqlite3 driver, so this is narrower than `Database`.
 export type FixtureDatabase = BetterSQLite3Database<typeof schema> & { $client: Sqlite.Database };
 
 type Journal = { entries: { idx: number; tag: string }[] };
@@ -26,12 +19,10 @@ function readJournal(): Journal {
   return JSON.parse(fs.readFileSync(path.join(MIGRATIONS, 'meta/_journal.json'), 'utf8'));
 }
 
-/** Every migration's tag, oldest first, e.g. "0000_initial_schema". */
 export function migrationTags(): string[] {
   return readJournal().entries.map((e) => e.tag);
 }
 
-/** The migrations that have a fixture, oldest first. */
 export function fixtureTags(): string[] {
   return fs
     .readdirSync(FIXTURES)
@@ -40,10 +31,6 @@ export function fixtureTags(): string[] {
     .sort();
 }
 
-/**
- * A database as an installed app left it at migration `tag`, holding that migration's fixture.
- * Migrations are applied the way the app applies them, with foreign keys on.
- */
 export function openFixture(tag: string): FixtureDatabase {
   const sqlite = new Sqlite(':memory:');
   sqlite.pragma('foreign_keys = ON');
@@ -52,19 +39,16 @@ export function openFixture(tag: string): FixtureDatabase {
 
   const rows = fs.readFileSync(fixturePath(tag), 'utf8');
   sqlite.transaction(() => {
-    // Rows are written table by table, so references are checked once all are in.
     sqlite.pragma('defer_foreign_keys = ON');
     sqlite.exec(rows);
   })();
   return db;
 }
 
-/** Applies every migration the database has not had yet, as an app update does on launch. */
 export function upgradeToLatest(db: FixtureDatabase): void {
   migrate(db, { migrationsFolder: MIGRATIONS });
 }
 
-/** Writes the database's rows as the fixture for migration `tag`, replacing any already there. */
 export function saveFixture(db: FixtureDatabase, tag: string): void {
   fs.writeFileSync(fixturePath(tag), dumpRows(db.$client));
 }
@@ -73,7 +57,6 @@ function fixturePath(tag: string): string {
   return path.join(FIXTURES, `${tag}.sql`);
 }
 
-/** The rows of every app table, as INSERT statements in a stable order. */
 function dumpRows(sqlite: Sqlite.Database): string {
   const tables = sqlite
     .prepare(
@@ -101,7 +84,6 @@ function literal(value: unknown): string {
   return `'${String(value).replace(/'/g, "''")}'`;
 }
 
-/** A copy of the migrations folder that stops at `tag`. */
 function migrationsUpTo(tag: string): string {
   const journal = readJournal();
   const last = journal.entries.findIndex((e) => e.tag === tag);

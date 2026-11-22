@@ -1,15 +1,12 @@
-// https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 
 module.exports = defineConfig([
   expoConfig,
   {
-    // .claude/worktrees holds agent checkouts of this repo.
     ignores: ['dist/*', '.claude/**'],
   },
   {
-    // Domain rules are plain TypeScript, testable without a device or database.
     files: ['src/domain/**'],
     rules: {
       'no-restricted-imports': [
@@ -26,7 +23,6 @@ module.exports = defineConfig([
     },
   },
   {
-    // Screens go through the src/db functions, which enforce the domain rules.
     files: ['src/app/**', 'src/components/**', 'src/hooks/**'],
     rules: {
       'no-restricted-imports': [

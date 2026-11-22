@@ -5,20 +5,13 @@ import type { Database } from './database';
 import { getExercise } from './exercises';
 import { exerciseHistory } from './workouts';
 
-/** A chart point: a value in kg for masses, reps, or seconds for a hold. */
 export type ProgressPoint = { date: Date; value: number };
 
 export type ProgressSeries = {
-  /** Estimated 1RM in kg; null for Exercises that aren't weight × reps. */
   estimated1RM: ProgressPoint[] | null;
-  /** The Exercise Kind's best-performance measure. */
   best: ProgressPoint[];
 };
 
-/**
- * Progress chart points for an Exercise, one per finished Workout from its best
- * non-warm-up Set, since `from` (all time when null), oldest first.
- */
 export function progressSeries(db: Database, exerciseId: string, { from }: { from: Date | null }): ProgressSeries {
   const exercise = getExercise(db, exerciseId);
   const workouts = exerciseHistory(db, exerciseId)

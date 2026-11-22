@@ -1,7 +1,3 @@
-// Writes src/db/testing/migration-fixtures/<newest migration>.sql: the newest
-// existing fixture, upgraded through every later migration. Run it before adding
-// a migration, so the upgrade test covers the schema that installed apps have now
-// (see src/db/__tests__/migrations.test.ts).
 import { fixtureTags, migrationTags, openFixture, saveFixture, upgradeToLatest } from '../src/db/testing/upgrade-database';
 
 const tags = migrationTags();

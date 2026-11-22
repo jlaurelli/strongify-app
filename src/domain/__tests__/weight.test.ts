@@ -37,7 +37,6 @@ describe('displayValue', () => {
 
 describe('compareMass', () => {
   it('compares exact mass across units, not rounded display values', () => {
-    // Both display as "220 lb", but 100 kg is heavier.
     expect(compareMass({ value: 100, unit: 'kg' }, { value: 220, unit: 'lb' })).toBeGreaterThan(0);
   });
 

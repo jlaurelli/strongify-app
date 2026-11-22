@@ -4,7 +4,6 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/** A row of mutually exclusive options, exposed to accessibility as a radio group. */
 export function SegmentedControl<T extends string>({
   label,
   options,
@@ -16,7 +15,6 @@ export function SegmentedControl<T extends string>({
   options: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
-  /** Stacks the options, for labels too long to sit side by side on a phone. */
   vertical?: boolean;
 }) {
   const colors = useTheme();

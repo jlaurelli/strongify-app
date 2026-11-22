@@ -6,10 +6,6 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/**
- * A full-screen panel over the current screen, with a title and a close button. Android's back
- * button closes it too. Its content decides whether it scrolls.
- */
 export function Sheet({
   visible,
   title,
@@ -19,7 +15,6 @@ export function Sheet({
 }: {
   visible: boolean;
   title: string;
-  /** The close button's label, such as "Cancel" for a picker or "Done" for a form that saves as you go. */
   closeLabel?: string;
   onClose: () => void;
   children: ReactNode;
@@ -44,7 +39,6 @@ export function Sheet({
   );
 }
 
-/** A labelled text box for a Sheet's form, such as a name or notes. */
 export function SheetTextField({
   label,
   value,

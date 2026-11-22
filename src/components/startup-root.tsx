@@ -7,11 +7,6 @@ import { Spacing } from '@/constants/theme';
 import type { Startup } from '@/db/use-startup';
 import { useTheme } from '@/hooks/use-theme';
 
-/**
- * One view per startup state: a loading view while the database is prepared, the error if it
- * could not be, and the app once it is Ready. The theme setting lives in the database, so the
- * loading and failure views use the default colours.
- */
 export function StartupRoot({ startup }: { startup: Startup }) {
   switch (startup.status) {
     case 'loading':

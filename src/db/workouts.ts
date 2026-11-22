@@ -28,8 +28,6 @@ export type WorkoutExerciseDetail = { id: string; exercise: ExerciseRow; notes: 
 export type WorkoutDetail = WorkoutRow & { exercises: WorkoutExerciseDetail[] };
 export type ExerciseRecords = { exercise: ExerciseRow; records: PersonalRecord[] };
 
-// ---- Reading ----------------------------------------------------------------
-
 export function getWorkout(db: Database, id: string): WorkoutDetail {
   const workout = db.select().from(schema.workouts).where(eq(schema.workouts.id, id)).get();
   if (!workout) throw notFound('Workout', id);
@@ -66,7 +64,6 @@ export function getWorkout(db: Database, id: string): WorkoutDetail {
   };
 }
 
-/** A Workout by id, or null when there is none (for screens opened by link). */
 export function findWorkout(db: Database, id: string): WorkoutDetail | null {
   const exists = db.select({ id: schema.workouts.id }).from(schema.workouts).where(eq(schema.workouts.id, id)).get();
   return exists ? getWorkout(db, id) : null;
@@ -77,11 +74,6 @@ export function getActiveWorkout(db: Database): WorkoutDetail | null {
   return active ? getWorkout(db, active.id) : null;
 }
 
-/**
- * Finished Workouts, newest first, with the Exercises and number of their completed Sets (so a
- * Workout Being Edited shows only what is saved). One with no completed Sets yet, such as a past
- * Workout just logged, is left out until one is completed.
- */
 export function listWorkouts(db: Database): (WorkoutRow & { exerciseNames: string[]; setCount: number })[] {
   const workouts = db
     .select()
@@ -104,7 +96,6 @@ export function listWorkouts(db: Database): (WorkoutRow & { exerciseNames: strin
   });
 }
 
-/** Every finished Workout that logged an Exercise, newest first, with the Sets logged for it. */
 export function exerciseHistory(
   db: Database,
   exerciseId: string,
@@ -122,16 +113,11 @@ export function exerciseHistory(
   return [...byWorkout.values()];
 }
 
-/**
- * Previous for each Set of a Workout Exercise: the Sets logged for the same
- * Exercise in the most recent earlier finished Workout, matched by position.
- */
 export function previousSets(db: Database, workoutExerciseId: string): (LoggedSet<ExerciseKind> | null)[] {
   const { workout, exercise } = workoutExerciseContext(db, workoutExerciseId);
   return previousFor(db, exercise, workout);
 }
 
-/** New Personal Records set by a Workout, compared with every earlier finished Workout. */
 export function workoutRecords(db: Database, workoutId: string): ExerciseRecords[] {
   const workout = getWorkout(db, workoutId);
   const seen = new Set<string>();
@@ -154,9 +140,6 @@ export function workoutRecords(db: Database, workoutId: string): ExerciseRecords
   return result;
 }
 
-// ---- Starting and ending ----------------------------------------------------
-
-/** Starts the Active Workout, empty or as a copy of a Routine. */
 export function startWorkout(db: Database, { routineId, now }: { routineId?: string; now: Date }): string {
   return db.transaction((tx) => {
     if (getActiveWorkout(tx)) throw new RuleViolation('activeWorkoutExists', 'A Workout is already in progress');
@@ -164,7 +147,6 @@ export function startWorkout(db: Database, { routineId, now }: { routineId?: str
   });
 }
 
-/** Logs a Workout after the fact. It is created finished; complete its Sets, then call saveWorkoutEdits. */
 export function logPastWorkout(
   db: Database,
   input: { routineId?: string; name?: string; startedAt: Date; finishedAt: Date },
@@ -177,11 +159,6 @@ export function logPastWorkout(
 
 export type FinishResult = { records: ExerciseRecords[]; routineChanged: boolean };
 
-/**
- * Finishes the Active Workout. Sets that were never completed, and Exercises
- * left with no Sets, are dropped. Reports new Personal Records and whether the
- * structure differs from the Routine it was started from.
- */
 export function finishWorkout(db: Database, workoutId: string, now: Date): FinishResult {
   return db.transaction((tx) => {
     const workout = getWorkout(tx, workoutId);
@@ -193,18 +170,12 @@ export function finishWorkout(db: Database, workoutId: string, now: Date): Finis
   });
 }
 
-/**
- * Whether a Workout's structure differs from the Routine it was started from, which is when
- * the lifter is offered to update that Routine. False once the Routine has been updated, and
- * for a Workout with no Routine or whose Routine is gone or Archived.
- */
 export function routineChangedBy(db: Database, workoutId: string): boolean {
   const { routineId } = getWorkout(db, workoutId);
   const routine = routineId ? routineStructure(db, routineId) : null;
   return routine !== null && structureChanged(routine, workoutStructure(db, workoutId));
 }
 
-/** Tidies a finished Workout after editing, dropping Sets that were never completed. */
 export function saveWorkoutEdits(db: Database, workoutId: string): void {
   db.transaction((tx) => {
     const workout = getWorkout(tx, workoutId);
@@ -223,10 +194,6 @@ export function discardWorkout(db: Database, workoutId: string): void {
   });
 }
 
-/**
- * Discards the Active Workout and starts a new one in a single transaction, so a refused
- * start (an unknown Routine, say) keeps the Active Workout. Returns the new Workout's id.
- */
 export function discardAndStartWorkout(
   db: Database,
   activeWorkoutId: string,
@@ -238,7 +205,6 @@ export function discardAndStartWorkout(
   });
 }
 
-/** Deletes a finished Workout from History. The Active Workout is discarded instead. */
 export function deleteWorkout(db: Database, workoutId: string): void {
   db.transaction((tx) => {
     const workout = getWorkout(tx, workoutId);
@@ -247,11 +213,6 @@ export function deleteWorkout(db: Database, workoutId: string): void {
   });
 }
 
-/**
- * Tidies finished Workouts whose edit was abandoned before Done (the app was killed, say): a
- * Workout left Being Edited has its incomplete Sets dropped, and a finished Workout with nothing
- * completed is deleted. Runs on launch.
- */
 export function tidyAbandonedEdits(db: Database): void {
   db.transaction((tx) => {
     for (const { id } of finishedWithIncompleteOrNoSets(tx)) {
@@ -265,7 +226,6 @@ export function tidyAbandonedEdits(db: Database): void {
   });
 }
 
-/** Candidates for the launch tidy, found in SQL so launch doesn't load every Workout. */
 function finishedWithIncompleteOrNoSets(db: Database): { id: string }[] {
   const setsOfWorkoutWhere = (completed: SQL) =>
     db
@@ -287,8 +247,6 @@ function finishedWithIncompleteOrNoSets(db: Database): { id: string }[] {
     )
     .all();
 }
-
-// ---- Editing ----------------------------------------------------------------
 
 export function updateWorkout(
   db: Database,
@@ -315,7 +273,6 @@ export function updateWorkout(
   });
 }
 
-/** Adds an Exercise to the end of a Workout, with one empty Set. */
 export function addExerciseToWorkout(db: Database, workoutId: string, exerciseId: string): string {
   return db.transaction((tx) => {
     const workout = getWorkout(tx, workoutId);
@@ -349,10 +306,6 @@ export function moveWorkoutExercise(db: Database, workoutExerciseId: string, toI
   });
 }
 
-/**
- * Replaces the Exercise in a Workout Exercise. Sets carry over if the Exercise
- * Kind matches; otherwise their values no longer make sense and are cleared.
- */
 export function swapWorkoutExercise(db: Database, workoutExerciseId: string, exerciseId: string): void {
   db.transaction((tx) => {
     const { exercise: current } = workoutExerciseContext(tx, workoutExerciseId);
@@ -371,7 +324,6 @@ export function setWorkoutExerciseNotes(db: Database, workoutExerciseId: string,
   db.update(schema.workoutExercises).set({ notes }).where(eq(schema.workoutExercises.id, workoutExerciseId)).run();
 }
 
-/** Adds an empty Set to the end of a Workout Exercise. */
 export function addSet(db: Database, workoutExerciseId: string): string {
   return db.transaction((tx) => {
     workoutExerciseContext(tx, workoutExerciseId);
@@ -390,11 +342,6 @@ export function removeSet(db: Database, setId: string): void {
   });
 }
 
-/**
- * Records what the lifter typed into a Set. A typed load (a number) is stored in the
- * current Display Unit; a stepped load (a Weight) keeps its own unit (ADR 0002). null
- * clears a field so it falls back to Previous.
- */
 export function updateSet(
   db: Database,
   setId: string,
@@ -422,7 +369,6 @@ export function updateSet(
   });
 }
 
-/** `now` for an Active Workout; for a finished one, the nearest moment within it. */
 function withinWorkout(workout: WorkoutRow, now: Date): Date {
   if (!isFinished(workout)) return now;
   if (now > workout.finishedAt) return workout.finishedAt;
@@ -430,11 +376,6 @@ function withinWorkout(workout: WorkoutRow, now: Date): Date {
   return now;
 }
 
-/**
- * Completes a Set, filling any empty field from Previous exactly (keeping its
- * unit). In the Active Workout this starts the Rest Timer. A Set completed while
- * editing a finished Workout is dated within it: `now` held between its start and end.
- */
 export function completeSet(db: Database, setId: string, now: Date): void {
   db.transaction((tx) => {
     const set = getSet(tx, setId);
@@ -464,13 +405,9 @@ export function uncompleteSet(db: Database, setId: string): void {
   db.update(schema.sets).set({ completedAt: null }).where(eq(schema.sets.id, setId)).run();
 }
 
-// ---- Rest Timer -------------------------------------------------------------
-
-/** Moves the Rest Timer's end by `deltaSeconds`; a timer moved into the past stops. */
 export function adjustRestTimer(db: Database, workoutId: string, deltaSeconds: number, now: Date): void {
   db.transaction((tx) => {
     const workout = getWorkout(tx, workoutId);
-    // An elapsed Rest Timer is over: adjusting it stops it rather than starting it again.
     if (workout.restEndsAt === null || workout.restEndsAt <= now) {
       tx.update(schema.workouts).set({ restEndsAt: null }).where(eq(schema.workouts.id, workoutId)).run();
       return;
@@ -486,8 +423,6 @@ export function adjustRestTimer(db: Database, workoutId: string, deltaSeconds: n
 export function stopRestTimer(db: Database, workoutId: string): void {
   db.update(schema.workouts).set({ restEndsAt: null }).where(eq(schema.workouts.id, workoutId)).run();
 }
-
-// ---- Internals --------------------------------------------------------------
 
 function createWorkout(
   db: Database,
@@ -536,7 +471,6 @@ function workoutExerciseContext(db: Database, workoutExerciseId: string) {
   return row;
 }
 
-/** Completed Sets of an Exercise in finished Workouts, newest Workout first. */
 function loggedRowsOf(db: Database, exerciseId: string) {
   return db
     .select({ workout: schema.workouts, set: schema.sets })

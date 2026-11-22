@@ -7,13 +7,8 @@ import { RestTimerNotification } from '@/components/rest-timer-notification';
 import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 import { ColorSchemeContext } from '@/hooks/use-theme';
 
-/** The root Stack's settings: the tabs always sit beneath the Active Workout, even when it is opened by link. */
 export const ROOT_STACK_SETTINGS = { anchor: '(tabs)' };
 
-/**
- * Everything below the splash screen: the database, the theme and the root Stack, which holds
- * the tabs and presents the Active Workout over them. Tests render it with an in-memory database.
- */
 export function AppRoot({ db }: { db: Database }) {
   return (
     <DatabaseProvider db={db}>

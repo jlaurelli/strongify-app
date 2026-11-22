@@ -11,7 +11,6 @@ type SetInput = { load?: number; unit?: WeightUnit; reps?: number; durationSecon
 
 const day = (d: number) => new Date(2026, 0, d, 18);
 
-/** Logs a finished past Workout of one Exercise; a load is typed in `unit` (kg by default). */
 function logWorkout(db: Database, exerciseId: string, startedAt: Date, sets: SetInput[]) {
   const workoutId = logPastWorkout(db, { startedAt, finishedAt: new Date(startedAt.getTime() + 3600_000) });
   const workoutExerciseId = addExerciseToWorkout(db, workoutId, exerciseId);
@@ -51,7 +50,6 @@ describe('progress series', () => {
   it('picks the heaviest weight by exact mass when kg and lb are mixed', () => {
     const db = createSeededTestDatabase();
     const id = createExercise(db, { name: 'Floor Press', kind: 'weightReps' });
-    // 225 lb is 102.06 kg, heavier than 102 kg, though both display as 102 kg.
     logWorkout(db, id, day(2), [{ load: 102, reps: 1 }, { load: 225, unit: 'lb', reps: 1 }, { load: 20, unit: 'kg', reps: 1, isWarmUp: true }]);
     logWorkout(db, id, day(9), [{ load: 100, reps: 5 }, { load: 220, unit: 'lb', reps: 1 }]);
 

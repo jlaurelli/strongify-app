@@ -9,10 +9,6 @@ import { useTheme } from '@/hooks/use-theme';
 const HEIGHT = 140;
 const PAD = 8;
 
-/**
- * A line chart of one value per Workout, oldest first, with `values` already in the Display
- * Unit. Screen readers (and tests) get a summary of the first, last and best values.
- */
 export function ProgressChart({
   title,
   points,
@@ -71,7 +67,6 @@ export function ProgressChart({
   );
 }
 
-/** Pixel positions: x by date, y by value, inside the padding; a flat or single-point series sits mid-height. */
 function plot(points: readonly { date: Date; value: number }[], width: number, height: number): [number, number][] {
   const times = points.map((p) => p.date.getTime());
   const values = points.map((p) => p.value);

@@ -8,7 +8,6 @@ import { createSeededTestDatabase } from '@/db/testing/test-database';
 import { addExerciseToWorkout, completeSet, getWorkout, logPastWorkout, saveWorkoutEdits, updateSet } from '@/db/workouts';
 import { renderApp } from '@/testing/render-app';
 
-/** Logs a past Workout with one completed Set of the Exercise: 100 kg × 5. */
 function logOneSet(db: Database, exerciseId: string) {
   const startedAt = new Date('2026-01-05T18:00:00Z');
   const workoutId = logPastWorkout(db, { startedAt, finishedAt: new Date('2026-01-05T19:00:00Z') });
@@ -19,12 +18,10 @@ function logOneSet(db: Database, exerciseId: string) {
   saveWorkoutEdits(db, workoutId);
 }
 
-/** Types into the Exercise list's search field. */
 async function search(text: string) {
   await fireEvent.changeText(screen.getByLabelText('Search Exercises'), text);
 }
 
-/** Taps the button labelled `label` in the confirmation the app last showed. */
 async function confirm(alert: jest.SpyInstance<void, Parameters<typeof Alert.alert>>, label: string) {
   const buttons = alert.mock.lastCall?.[2] ?? [];
   const button = buttons.find((b) => b.text === label);
@@ -52,7 +49,6 @@ describe('Exercises tab', () => {
     await renderApp(db, '/exercises');
 
     await fireEvent.press(screen.getByRole('button', { name: 'New Exercise' }));
-    // Every tab stays mounted, so look only inside the form (Settings has its own rest time stepper).
     const form = within(screen.getByTestId('new-exercise-screen'));
     await fireEvent.changeText(form.getByLabelText('Name'), 'Farmer Carry');
     await fireEvent.press(form.getByRole('radio', { name: 'Duration' }));

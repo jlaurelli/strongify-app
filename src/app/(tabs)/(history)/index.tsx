@@ -13,7 +13,6 @@ import { useTheme } from '@/hooks/use-theme';
 
 type ListedWorkout = ReturnType<typeof listWorkouts>[number];
 
-/** Finished Workouts, newest first. Opening the tab only reads. */
 export default function HistoryScreen() {
   const workouts = useRead(listWorkouts);
 
@@ -40,7 +39,6 @@ export default function HistoryScreen() {
 
 function WorkoutRow({ workout }: { workout: ListedWorkout }) {
   const colors = useTheme();
-  // Read per row, so only the rows on screen work out their Personal Records.
   const recordCount = useRead((db) => workoutRecords(db, workout.id).reduce((n, e) => n + e.records.length, 0));
   const date = workoutDateText(workout.startedAt);
   const duration = workout.finishedAt ? formatWorkoutDuration(secondsBetween(workout.startedAt, workout.finishedAt)) : '';

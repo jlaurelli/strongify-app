@@ -1,7 +1,5 @@
-// expo-crypto is native; Node's implementation stands in for it in tests.
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual<typeof import('crypto')>('crypto').randomUUID() }));
 
-// expo-notifications is native; tests check what the app schedules and cancels through these mocks.
 jest.mock('expo-notifications', () => {
   const { GRANTED } = jest.requireActual<typeof import('./src/testing/permission-responses')>('./src/testing/permission-responses');
   return {
@@ -19,7 +17,6 @@ jest.mock('expo-notifications', () => {
   };
 });
 
-// expo-file-system's File is a native class; this in-memory stand-in lets tests read what the app wrote.
 jest.mock('expo-file-system', () => {
   const contents = new Map<string, string>();
   const uriOf = (parts: (string | { uri: string })[]) =>
@@ -59,18 +56,15 @@ jest.mock('expo-file-system', () => {
   };
 });
 
-// expo-document-picker opens the system file picker; tests choose what the lifter picks with mockResolvedValueOnce.
 jest.mock('expo-document-picker', () => ({
   getDocumentAsync: jest.fn(async () => ({ canceled: true, assets: null })),
 }));
 
-// expo-sharing opens the system share sheet; tests check what the app asked it to share.
 jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(async () => true),
   shareAsync: jest.fn(async () => undefined),
 }));
 
-// expo-constants reads the app config embedded in a native build; tests read it from app.json.
 jest.mock('expo-constants', () => {
   const actual = jest.requireActual<{ default: object }>('expo-constants');
   return { __esModule: true, ...actual, default: { ...actual.default, expoConfig: jest.requireActual('./app.json').expo } };

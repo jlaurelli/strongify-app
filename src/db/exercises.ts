@@ -20,7 +20,6 @@ export function getExercise(db: Database, id: string): ExerciseRow {
   return exercise;
 }
 
-/** The Exercise with this id, or null if there is none (e.g. a link to a deleted Exercise). */
 export function findExercise(db: Database, id: string): ExerciseRow | null {
   return db.select().from(schema.exercises).where(eq(schema.exercises.id, id)).get() ?? null;
 }
@@ -40,7 +39,6 @@ export function createExercise(
   });
 }
 
-/** Edits an Exercise. Editing a built-in makes it Customised. */
 export function updateExercise(
   db: Database,
   id: string,
@@ -67,10 +65,6 @@ export function updateExercise(
   });
 }
 
-/**
- * Removes an Exercise from use. Built-ins, and anything a Routine or Workout
- * refers to, are Archived; an unused custom Exercise is deleted outright.
- */
 export function removeExercise(db: Database, id: string): 'archived' | 'deleted' {
   return db.transaction((tx) => {
     const exercise = getExercise(tx, id);

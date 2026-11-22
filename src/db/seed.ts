@@ -6,17 +6,6 @@ import { isCustomised } from '@/domain/customised';
 import type { Database } from './database';
 import * as schema from './schema';
 
-/**
- * Brings the settings row and built-in catalog up to date. Runs on every launch.
- *
- * - New built-ins are added.
- * - Built-ins the lifter has customised (edited or archived) are never touched.
- * - Uncustomised built-ins pick up name fixes and, for Routines, content fixes.
- * - A built-in whose name clashes with one of the lifter's active Exercises is
- *   skipped (and retried next launch), as is any Routine that would need it.
- * - Custom Exercises and Routines are made not Customised: only built-ins can be, but
- *   archiving a custom Routine used to mark it, so older data may still carry the flag.
- */
 export function syncBuiltIns(db: Database): void {
   db.transaction((tx) => {
     tx.insert(schema.settings).values({}).onConflictDoNothing().run();
@@ -75,7 +64,6 @@ function allExercisesPresent(db: Database, routine: BuiltInRoutine): boolean {
   );
 }
 
-/** Built-in Routine contents get deterministic IDs so re-syncing replaces them cleanly. */
 function insertRoutineContents(db: Database, routine: BuiltInRoutine): void {
   routine.exercises.forEach((routineExercise, position) => {
     const routineExerciseId = `${routine.id}/${position}`;

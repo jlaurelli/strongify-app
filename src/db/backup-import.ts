@@ -21,14 +21,6 @@ import * as schema from './schema';
 import { syncBuiltIns } from './seed';
 import { columnsOf, fitsKind } from './set-values';
 
-/**
- * Replaces all of the lifter's data with the Backup in `text` (the file's contents).
- *
- * The file is untrusted: the whole document is checked by `readBackup` before anything is
- * written, and the replacement runs in a single transaction, so a refused or failed import
- * leaves the existing data exactly as it was. Built-ins missing from the Backup are restored
- * by the built-in sync inside the same transaction.
- */
 export function importBackup(db: Database, text: string): void {
   const backup = readBackup(text);
   db.transaction((tx) => {
@@ -39,16 +31,6 @@ export function importBackup(db: Database, text: string): void {
   });
 }
 
-/**
- * Parses and checks a Backup file's text against the strict schema of the current version:
- * every required field present with the right type, no unknown fields, enums from their lists,
- * unique ids, every reference pointing at a record in the same Backup, and the rules the app
- * enforces on its own data (non-empty names, unique active Exercise names, valid origin and
- * Archived combinations for Exercises and Routines, one Active Workout, valid times, no Rest
- * Timer on a finished Workout, no incomplete Sets in a finished Workout, completed Sets that fit
- * their Exercise Kind).
- * Throws a RuleViolation ('invalidBackup') whose message says where the file is wrong.
- */
 export function readBackup(text: string): Backup {
   let document: unknown;
   try {
@@ -86,7 +68,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** An object with exactly these fields. */
 function record<K extends string>(value: unknown, path: string, keys: readonly K[]): Record<K, unknown> {
   if (!isRecord(value)) throw invalid(`${path} must be an object`);
   for (const key of keys) {
@@ -140,7 +121,6 @@ function oneOf<T extends string>(value: unknown, path: string, options: readonly
   return value as T;
 }
 
-/** An ISO 8601 UTC timestamp exactly as exports write it, so it reads back unchanged. */
 function timestamp(value: unknown, path: string): Timestamp {
   const text = string(value, path);
   const date = new Date(text);
@@ -238,15 +218,12 @@ function readWorkout(value: unknown, path: string): BackupWorkout {
       };
     }),
   };
-  // Timestamps are validated as canonical UTC ISO strings, so they compare correctly as text.
   if (workout.finishedAt !== null && workout.finishedAt < workout.startedAt) {
     throw invalid(`${field(path, 'finishedAt')} is before the Workout's start`);
   }
   if (workout.finishedAt !== null && workout.restEndsAt !== null) {
     throw invalid(`${field(path, 'restEndsAt')} must be null on a finished Workout, which has no Rest Timer`);
   }
-  // A finished Workout with an incomplete Set is Being Edited. Export never writes one, and one
-  // stored with incomplete Sets would be trimmed on launch.
   const incomplete = workout.finishedAt === null ? null : firstIncompleteSet(workout);
   if (incomplete) {
     const setPath = `${field(path, 'exercises')}[${incomplete.exerciseIndex}].sets[${incomplete.setIndex}]`;
@@ -264,7 +241,6 @@ function uniqueIds(records: readonly { id: string }[], path: string): Set<string
   return ids;
 }
 
-/** Ids are unique, references point at records in this Backup, and the app's own rules hold. */
 function checkRelations(backup: Backup): void {
   const exerciseIds = uniqueIds(backup.exercises, 'exercises');
   const routineIds = uniqueIds(backup.routines, 'routines');
@@ -306,7 +282,6 @@ function checkRelations(backup: Backup): void {
   }
 }
 
-/** An Exercise or Routine whose flags make sense together (see `customisedStateProblem`). */
 function checkCustomisedState(exerciseOrRoutine: CustomisedFlags & { name: string }, path: string): void {
   const problem = customisedStateProblem(exerciseOrRoutine);
   if (problem) throw invalid(`${path} "${exerciseOrRoutine.name}" ${problem}`);

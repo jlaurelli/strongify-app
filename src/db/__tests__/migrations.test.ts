@@ -6,11 +6,6 @@ import { getSettings } from '../settings';
 import { fixtureTags, migrationTags, openFixture, upgradeToLatest, type FixtureDatabase } from '../testing/upgrade-database';
 import { exerciseHistory, getActiveWorkout, getWorkout, listWorkouts, previousSets, workoutRecords } from '../workouts';
 
-/**
- * Every fixture holds the same lifter's data, stored as the app stored it at
- * that migration. After upgrading to the latest migration and the launch-time
- * catalog sync, all of it must still read back as the lifter entered it.
- */
 function upgraded(tag: string) {
   const db = openFixture(tag);
   upgradeToLatest(db);

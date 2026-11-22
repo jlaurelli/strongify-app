@@ -20,7 +20,6 @@ const RANGES: readonly { value: ChartRange; label: string }[] = [
   { value: 'all', label: 'All time' },
 ];
 
-/** An Exercise's Estimated 1RM (weight × reps only) and best-performance charts, in the Display Unit. */
 export function ProgressCharts({
   exerciseId,
   kind,
@@ -33,7 +32,6 @@ export function ProgressCharts({
   const [range, setRange] = useState<ChartRange>('3m');
   const series = useRead((db) => progressSeries(db, exerciseId, { from: chartRangeStart(range, new Date()) }));
 
-  // Masses come in kg; show them rounded in the Display Unit, and chart those same numbers.
   const mass = (kg: number) => displayCalculatedKg(kg, displayUnit);
   const massText = (value: number) => `${value} ${displayUnit}`;
   const best =

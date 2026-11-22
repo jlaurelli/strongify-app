@@ -7,12 +7,6 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/**
- * A screen: themed background, safe-area padding and a title. Screens inside a Stack leave out
- * `title`, because the Stack header shows it and sits in the safe area instead.
- * `scroll={false}` is for screens whose content scrolls itself, such as a long list.
- * The Active Workout bar sits at its foot, which native tabs place directly above the tab bar.
- */
 export function Screen({
   title,
   testID,

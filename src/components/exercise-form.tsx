@@ -25,10 +25,6 @@ const REST = [
   { value: 'own', label: 'Own rest time' },
 ] as const;
 
-/**
- * Name, Exercise Kind and optional own rest time. Nothing is written until Save is tapped;
- * `onSave` does the write and reports any refusal.
- */
 export function ExerciseForm({
   initial,
   onSave,

@@ -20,20 +20,8 @@ import { SetDots } from './set-dots';
 import { SetPager, type PageStep } from './set-pager';
 import { WorkoutDetailsButton } from './workout-details-button';
 
-/**
- * Edit mode, for a finished Workout: the header shows `subtitle` (such as its date) instead of the
- * clock, and Done instead of Collapse, Discard and Finish; `details` sits below the header. Completing
- * a Set in a finished Workout never starts the Rest Timer, so none is shown.
- */
 export type EditMode = { subtitle: string; details?: ReactNode; onDone: () => void };
 
-/**
- * The Focus layout: one Set at a time. A header with the Workout's name, clock and Finish; a chip
- * per Exercise; the current Set filling the screen; set dots; and one large button.
- *
- * Which Exercise and Set are shown is screen state, keyed by id so it survives Sets and
- * Exercises being added, removed or reordered. A null Set follows the next one still to do.
- */
 export function ActiveWorkoutScreen({ workout, editing }: { workout: ActiveWorkoutView; editing?: EditMode }) {
   const colors = useTheme();
   const act = useAction();
@@ -46,7 +34,6 @@ export function ActiveWorkoutScreen({ workout, editing }: { workout: ActiveWorko
   const [headerBottom, setHeaderBottom] = useState(0);
   const insets = useSafeAreaInsets();
 
-  // While resting, the Rest Timer covers everything below the header: hidden from screen readers too.
   const resting = !editing && restSecondsLeft(workout.restEndsAt, now) > 0;
   const covered: CoveredByRestTimer = resting
     ? { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' }
@@ -134,7 +121,6 @@ export function ActiveWorkoutScreen({ workout, editing }: { workout: ActiveWorko
               position={exerciseIndex}
               count={workout.exercises.length}
               onRemoved={() => {
-                // Show the Exercise that took its place, or the new last one.
                 const rest = workout.exercises.filter((e) => e.id !== workoutExercise.id);
                 chooseExercise(rest[Math.min(exerciseIndex, rest.length - 1)]?.id ?? null);
               }}
@@ -179,7 +165,6 @@ export function ActiveWorkoutScreen({ workout, editing }: { workout: ActiveWorko
   );
 }
 
-/** The current Exercise: its name, the Set being viewed, the set dots and the main button. */
 function ExerciseFocus({
   workoutExercise,
   menu,
@@ -193,7 +178,6 @@ function ExerciseFocus({
   ...covered
 }: CoveredByRestTimer & {
   workoutExercise: ActiveWorkoutExercise;
-  /** Controls for changing the Exercise itself, shown beside its name. */
   menu: ReactNode;
   displayUnit: ActiveWorkoutView['displayUnit'];
   selectedSetId: string | null;
@@ -207,11 +191,9 @@ function ExerciseFocus({
   const { sets } = workoutExercise;
   const nextToDo = sets.findIndex((s) => s.completedAt === null);
   const selected = sets.findIndex((s) => s.id === selectedSetId);
-  // The Set shown: the one picked, else the next still to do; null shows "All Sets done".
   const index = selected !== -1 ? selected : nextToDo !== -1 ? nextToDo : null;
   const set = index === null ? null : sets[index];
 
-  // Pages are the Sets, plus "All Sets done" after the last once every Set is done.
   const lastPage = nextToDo === -1 ? sets.length : sets.length - 1;
   const page = index ?? sets.length;
   const canGo = (step: PageStep) => page + step >= 0 && page + step <= lastPage;

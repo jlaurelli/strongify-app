@@ -6,7 +6,6 @@ import { setNumbers } from '@/domain/set-number';
 import type { ActiveSet } from '@/hooks/use-active-workout';
 import { useTheme } from '@/hooks/use-theme';
 
-/** A dot per Set (done, current, Warm-up Set); tapping one shows that Set. Ends with + Set. */
 export function SetDots({
   sets,
   currentSetId,

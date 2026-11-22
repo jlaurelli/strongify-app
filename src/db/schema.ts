@@ -10,11 +10,6 @@ const WEIGHT_UNITS = ['kg', 'lb'] as const satisfies readonly WeightUnit[];
 const id = () => text('id').primaryKey();
 const createdAt = () => integer('created_at', { mode: 'timestamp_ms' }).notNull().default(sql`(unixepoch('subsec') * 1000)`);
 
-/**
- * Columns shared by Target Sets and logged Sets. `load` is the weight for
- * weight × reps Exercises and the Added Load for weighted bodyweight ones,
- * stored exactly as entered (ADR 0002).
- */
 const setColumns = () => ({
   position: integer('position').notNull(),
   loadValue: real('load_value'),
@@ -41,10 +36,8 @@ export const exercises = sqliteTable(
     name: text('name').notNull(),
     kind: text('kind', { enum: EXERCISE_KINDS }).notNull(),
     builtIn: integer('built_in', { mode: 'boolean' }).notNull().default(false),
-    /** Set once the lifter edits or archives a built-in, so app updates leave it alone. */
     customised: integer('customised', { mode: 'boolean' }).notNull().default(false),
     archived: integer('archived', { mode: 'boolean' }).notNull().default(false),
-    /** Overrides the default rest time; null means use the setting. */
     restSeconds: integer('rest_seconds'),
     createdAt: createdAt(),
   },
@@ -92,13 +85,10 @@ export const workouts = sqliteTable(
   {
     id: id(),
     name: text('name').notNull(),
-    /** The Routine it was started from, if any. A Workout never changes when its Routine does. */
     routineId: text('routine_id').references(() => routines.id, { onDelete: 'set null' }),
     startedAt: integer('started_at', { mode: 'timestamp_ms' }).notNull(),
-    /** Null while this is the Active Workout. */
     finishedAt: integer('finished_at', { mode: 'timestamp_ms' }),
     notes: text('notes'),
-    /** When the Rest Timer of the Active Workout ends; null when no timer is running. */
     restEndsAt: integer('rest_ends_at', { mode: 'timestamp_ms' }),
   },
   (t) => [
@@ -131,7 +121,6 @@ export const sets = sqliteTable(
       .references(() => workoutExercises.id, { onDelete: 'cascade' }),
     ...setColumns(),
     isWarmUp: integer('is_warm_up', { mode: 'boolean' }).notNull().default(false),
-    /** Null for a Set not yet completed in the Active Workout. */
     completedAt: integer('completed_at', { mode: 'timestamp_ms' }),
   },
   (t) => [index('sets_workout_exercise_idx').on(t.workoutExerciseId, t.position)],

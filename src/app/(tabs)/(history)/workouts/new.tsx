@@ -15,15 +15,10 @@ import { useAction } from '@/hooks/use-action';
 
 const EMPTY = 'empty';
 
-/**
- * Logging a Workout after the fact: pick a Routine (or none), a date and start and end times,
- * then fill it in with the editor. Opening it only reads; the Workout is created on the tap.
- */
 export default function LogPastWorkoutScreen() {
   const routines = useRead(listRoutines);
   const act = useAction();
   const [routineId, setRoutineId] = useState(EMPTY);
-  // An hour ending now, as a starting point the lifter changes.
   const [draft, setDraft] = useState<TimesDraft>(() => {
     const now = new Date();
     return timesDraft(new Date(now.getTime() - 3600_000), now);

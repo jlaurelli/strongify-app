@@ -8,7 +8,6 @@ import { createSeededTestDatabase } from '@/db/testing/test-database';
 import { completeSet, finishWorkout, getActiveWorkout, getWorkout, startWorkout, updateSet } from '@/db/workouts';
 import { renderApp } from '@/testing/render-app';
 
-/** A finished Push Workout a week ago, with Bench Press logged at `weight` kg × `reps` for every Set. */
 function loggedPushLastWeek(db: Database, weight: number, reps: number) {
   const startedAt = new Date(Date.now() - 7 * 24 * 3600 * 1000);
   const id = startWorkout(db, { routineId: 'push', now: startedAt });
@@ -20,7 +19,6 @@ function loggedPushLastWeek(db: Database, weight: number, reps: number) {
   finishWorkout(db, id, new Date(startedAt.getTime() + 3600 * 1000));
 }
 
-/** Taps a button on the last Alert shown. */
 async function pressAlertButton(text: string) {
   const calls = jest.mocked(Alert.alert).mock.calls;
   const button = calls.at(-1)?.[2]?.find((b) => b.text === text);
@@ -36,7 +34,6 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-/** Completes the Set on screen and skips the Rest Timer that starts, back to the next Set. */
 async function completeSetAndSkipRest() {
   await fireEvent.press(screen.getByRole('button', { name: 'Complete Set' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Skip Rest' }));
@@ -124,7 +121,6 @@ describe('Active Workout bar', () => {
   it('restores the Active Workout after an app restart', async () => {
     const db = createSeededTestDatabase();
     loggedPushLastWeek(db, 100, 5);
-    // Logged before the app was killed: everything about the Active Workout lives in the database.
     const id = startWorkout(db, { routineId: 'push', now: new Date() });
     completeSet(db, getWorkout(db, id).exercises[0].sets[0].id, new Date());
 
@@ -346,7 +342,6 @@ describe('Logging Sets', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Set 3' }));
     expect(screen.getByText('Set 3 of 3')).toBeOnTheScreen();
 
-    // Completing moves to the next Set still to do: Set 1, then Set 2.
     await completeSetAndSkipRest();
     expect(screen.getByText('Set 1 of 3')).toBeOnTheScreen();
     await completeSetAndSkipRest();

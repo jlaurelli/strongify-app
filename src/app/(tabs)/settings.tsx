@@ -41,12 +41,9 @@ const THEMES = [
 
 export default function SettingsScreen() {
   const settings = useRead(getSettings);
-  // A refused setting change shows its message (useAction). The import must see every failure,
-  // so it writes with useWrite, which throws, and explains the failure itself.
   const changeSetting = useAction();
   const read = useReadOnTap();
   const writeOrThrow = useWrite();
-  // One file operation at a time: exporting, or reading/replacing data for an import.
   const [busy, setBusy] = useState<'exporting' | 'importing' | null>(null);
   const [copySaved, setCopySaved] = useState(hasBeforeImportCopy);
 
@@ -66,12 +63,10 @@ export default function SettingsScreen() {
     }
   }
 
-  /** Picks a file and checks it before anything is written; only then asks to replace the data. */
   function chooseBackup() {
     return confirmReplacement(pickTextFile);
   }
 
-  /** Offers the copy saved before an earlier import, through the same checks as any backup. */
   function restoreCopy() {
     return confirmReplacement(readBeforeImportCopy);
   }
@@ -107,7 +102,6 @@ export default function SettingsScreen() {
     ]);
   }
 
-  /** Keeps a copy of the current data until the import (one transaction) has succeeded. */
   async function replaceWith(text: string) {
     setBusy('importing');
     try {

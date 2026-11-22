@@ -15,7 +15,6 @@ import {
 } from '@/db/workouts';
 import { renderApp } from '@/testing/render-app';
 
-/** Taps a button on the last Alert shown. */
 async function pressAlertButton(text: string) {
   const calls = jest.mocked(Alert.alert).mock.calls;
   const button = calls.at(-1)?.[2]?.find((b) => b.text === text);
@@ -35,7 +34,6 @@ function exerciseNames(db: Database) {
   return getActiveWorkout(db)!.exercises.map((e) => e.exercise.name);
 }
 
-/** Renders the Active Workout of a Push Workout already in progress, optionally with Bench Press's first Set logged (and its Rest skipped). */
 async function pushInProgress({ benchSetLogged = false } = {}) {
   const db = createSeededTestDatabase();
   const id = startWorkout(db, { routineId: 'push', now: new Date() });
@@ -45,7 +43,6 @@ async function pushInProgress({ benchSetLogged = false } = {}) {
     completeSet(db, first.id, new Date());
   }
   await renderApp(db, '/active-workout');
-  // Completing a Set starts the Rest Timer, which covers the screen.
   if (benchSetLogged) await fireEvent.press(screen.getByRole('button', { name: 'Skip Rest' }));
   return db;
 }
@@ -100,7 +97,6 @@ const PUSH = [
   'Triceps Pushdown (Cable)',
 ];
 
-/** Switches to an Exercise by its chip and opens its menu. */
 async function openExerciseMenu(name: string) {
   await fireEvent.press(screen.getByRole('tab', { name: new RegExp(`^${name.replace(/[()]/g, '\\$&')},`) }));
   await fireEvent.press(screen.getByRole('button', { name: `Edit ${name}` }));

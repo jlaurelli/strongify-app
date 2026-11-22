@@ -7,22 +7,15 @@ import { formatDuration, secondsBetween } from '@/domain/duration';
 import type { ActiveSet, ActiveWorkoutExercise, ActiveWorkoutView } from '@/hooks/use-active-workout';
 import { useTheme } from '@/hooks/use-theme';
 
-
-/** Accessibility props for the parts of the Active Workout the running Rest Timer covers. */
 export type CoveredByRestTimer = {
   accessibilityElementsHidden?: boolean;
   importantForAccessibility?: 'no-hide-descendants';
 };
 
-/** Seconds of rest left at `now`; 0 when no Rest Timer is running. Worked out from the stored end time. */
 export function restSecondsLeft(restEndsAt: Date | null, now: Date): number {
   return restEndsAt === null ? 0 : secondsBetween(now, restEndsAt);
 }
 
-/**
- * The running Rest Timer, taking over the Active Workout below its header: a large countdown
- * with a progress bar, −15 s and +15 s, a preview of the next Set to do, and Skip Rest.
- */
 export function RestTimer({
   style,
   workout,
@@ -32,7 +25,6 @@ export function RestTimer({
   onAdjust,
   onSkip,
 }: {
-  /** Where the overlay sits: its top and bottom within the Active Workout screen. */
   style: StyleProp<ViewStyle>;
   workout: ActiveWorkoutView;
   restEndsAt: Date;
@@ -44,7 +36,6 @@ export function RestTimer({
   const colors = useTheme();
   const left = restSecondsLeft(restEndsAt, now);
   const clock = formatDuration(left);
-  // The timer started when the latest Set was completed; ±15 s moves only its end.
   const startedAt = latestCompletion(workout);
   const total = startedAt ? secondsBetween(startedAt, restEndsAt) : left;
   const progress = total > 0 ? Math.min(1, left / total) : 0;
@@ -110,7 +101,6 @@ function latestCompletion(workout: ActiveWorkoutView): Date | null {
   return latest;
 }
 
-/** The next Set still to do: in the current Exercise first, then the ones after it, then those before. */
 function nextSetToDo(
   exercises: ActiveWorkoutExercise[],
   from: number,

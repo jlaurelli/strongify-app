@@ -26,7 +26,7 @@ describe('CSV export of Sets', () => {
     const setId = addSet(db, benchId);
     updateSet(db, setId, { load: 102.5, reps: 5 });
     completeSet(db, setId, at(2, 9, 10));
-    addSet(db, benchId); // never completed
+    addSet(db, benchId);
 
     addExerciseToWorkout(db, workoutId, 'plank');
     const plankSetId = getWorkout(db, workoutId).exercises[1].sets[0].id;

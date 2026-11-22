@@ -6,7 +6,6 @@ export type SetField = 'load' | 'reps' | 'durationSeconds';
 
 export type FieldSpec = { field: SetField; label: string; integer: boolean };
 
-/** The values a Set or Target Set records for each Exercise Kind, as inputs. */
 export const FIELDS_BY_KIND: Record<ExerciseKind, readonly FieldSpec[]> = {
   weightReps: [
     { field: 'load', label: 'Weight', integer: false },
@@ -20,18 +19,12 @@ export const FIELDS_BY_KIND: Record<ExerciseKind, readonly FieldSpec[]> = {
   duration: [{ field: 'durationSeconds', label: 'Duration', integer: true }],
 };
 
-/** How far one tap of − or + moves a field; a weight moves by its own unit's step. */
 function stepFor(field: SetField, unit: WeightUnit): number {
   if (field === 'load') return unit === 'kg' ? 2.5 : 5;
   if (field === 'durationSeconds') return 5;
   return 1;
 }
 
-/**
- * A field after one tap of − (`sign` -1) or + (1). A weight that is already there steps in its
- * own unit from its exact value, so it is never converted or rounded (ADR 0002); an empty
- * weight starts from 0 in the Display Unit.
- */
 export function steppedValue(
   values: SetValues,
   field: SetField,
@@ -52,13 +45,11 @@ function round(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-/** A field's value as shown: weights in the Display Unit, rounded when converted. */
 export function shownValue(values: SetValues, field: SetField, displayUnit: WeightUnit): number | null {
   if (field === 'load') return values.load && displayValue(values.load, displayUnit);
   return values[field];
 }
 
-/** The unit shown beside a field's number. */
 export function unitLabel(field: SetField, displayUnit: WeightUnit): string {
   if (field === 'load') return displayUnit;
   if (field === 'reps') return 'reps';

@@ -112,7 +112,6 @@ describe('Settings On-time Alerts', () => {
     await renderApp(createSeededTestDatabase(), '/settings');
     expect(await screen.findByText(/may tell you rest is over late/)).toBeOnTheScreen();
 
-    // The lifter allows them from the phone's own settings, outside the app.
     jest.mocked(Notifications.getExactAlarmPermissionsAsync).mockResolvedValue(GRANTED);
     await act(async () => changeAppState('background'));
     await act(async () => changeAppState('active'));
@@ -121,7 +120,6 @@ describe('Settings On-time Alerts', () => {
   });
 });
 
-/** Tells every AppState listener the app moved to `state`, as the phone would. */
 function changeAppState(state: ReactNative.AppStateStatus) {
   for (const [type, listener] of jest.mocked(ReactNative.AppState.addEventListener).mock.calls) {
     if (type === 'change') listener(state);

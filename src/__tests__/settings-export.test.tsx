@@ -8,7 +8,6 @@ import { createSeededTestDatabase } from '@/db/testing/test-database';
 import { addExerciseToWorkout, completeSet, getWorkout, logPastWorkout, updateSet } from '@/db/workouts';
 import { renderApp } from '@/testing/render-app';
 
-/** The file the app last handed to the share sheet, with the options it passed. */
 function sharedFile() {
   const [uri, options] = jest.mocked(Sharing.shareAsync).mock.lastCall!;
   return { uri, options, text: new File(uri).textSync() };

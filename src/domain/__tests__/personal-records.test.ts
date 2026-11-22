@@ -57,7 +57,6 @@ describe('newPersonalRecords', () => {
   });
 
   it('does not let a rounded display value claim a record', () => {
-    // 220 lb displays the same as 100 kg in lb, but is lighter.
     expect(newPersonalRecords('weightReps', [set(kg(100), 5)], [set(lb(220), 5)])).toEqual([]);
   });
 

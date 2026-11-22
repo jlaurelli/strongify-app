@@ -4,10 +4,6 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/**
- * A button for a single action, such as an export in Settings or saving an Exercise.
- * `destructive` colours it for removing or discarding.
- */
 export function ActionButton({
   label,
   accessibilityLabel = label,
@@ -16,7 +12,6 @@ export function ActionButton({
   onPress,
 }: {
   label: string;
-  /** What a screen reader says, when the label alone is ambiguous (e.g. "Restore" in a list). */
   accessibilityLabel?: string;
   disabled?: boolean;
   destructive?: boolean;

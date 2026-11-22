@@ -7,7 +7,6 @@ import { useTheme } from '@/hooks/use-theme';
 
 const STEP_SECONDS = 15;
 
-/** A rest time with −15 s / +15 s buttons; never goes below one step, so rest can't be zero. */
 export function RestTimeStepper({ seconds, onChange }: { seconds: number; onChange: (seconds: number) => void }) {
   const colors = useTheme();
   const button = [styles.button, { backgroundColor: colors.backgroundElement }];

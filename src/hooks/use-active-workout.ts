@@ -7,9 +7,7 @@ import type { WeightUnit } from '@/domain/weight';
 import { placeholderFor } from '@/domain/placeholder';
 
 export type ActiveSet = SetRow & {
-  /** What was logged for this Set last time, if anything. */
   previous: SetValues | null;
-  /** What completing the Set as it stands would log: its own values, falling back to Previous. */
   placeholder: SetValues;
 };
 
@@ -20,15 +18,10 @@ export type ActiveWorkoutView = Omit<WorkoutDetail, 'exercises'> & {
   displayUnit: WeightUnit;
 };
 
-/** The Active Workout with Previous and the Placeholder worked out for every Set; null if none. */
 export function useActiveWorkout(): ActiveWorkoutView | null {
   return useRead(readActiveWorkout);
 }
 
-/**
- * Any Workout, active or finished, worked out the same way for the editor; null if it doesn't
- * exist. A finished Workout's Previous comes from the Workouts before it.
- */
 export function useWorkoutView(id: string): ActiveWorkoutView | null {
   return useRead((db) => {
     const workout = findWorkout(db, id);

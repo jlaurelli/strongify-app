@@ -2,24 +2,16 @@ import { estimated1RMKg } from './estimated-1rm';
 import type { ExerciseKind, LoggedSet, PerformanceByKind } from './exercise';
 import { toKg } from './weight';
 
-/** A Workout's best Estimated 1RM in kg, from its non-warm-up Sets of 1–12 reps; null if none qualify. */
 export function bestEstimated1RMKg(sets: readonly LoggedSet<'weightReps'>[]): number | null {
   return best(sets, (set) => estimated1RMKg(set.weight, set.reps));
 }
 
-/**
- * A Workout's best performance by the Exercise Kind's measure, from its non-warm-up Sets:
- * heaviest weight or Added Load (kg, by exact mass), most reps, or longest hold (seconds).
- * Null if every Set was a Warm-up Set.
- */
 export function bestPerformance<K extends ExerciseKind>(kind: K, sets: readonly LoggedSet<K>[]): number | null {
   return best(sets, (set) => measure(kind, set));
 }
 
-/** The time range a progress chart shows: 3 months, 1 year or all time. */
 export type ChartRange = '3m' | '1y' | 'all';
 
-/** When a chart range starts, counting back calendar months from `now`; null for all time. */
 export function chartRangeStart(range: ChartRange, now: Date): Date | null {
   if (range === 'all') return null;
   const months = range === '3m' ? 3 : 12;

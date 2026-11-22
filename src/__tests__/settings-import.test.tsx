@@ -11,7 +11,6 @@ import { renderApp } from '@/testing/render-app';
 
 const PICKED_URI = 'file:///cache/DocumentPicker/strongify-backup-2026-11-01.json';
 
-/** The lifter picks a file with these contents in the system document picker. */
 function pickFile(text: string) {
   const file = new File(PICKED_URI);
   file.create();
@@ -22,7 +21,6 @@ function pickFile(text: string) {
   });
 }
 
-/** A backup from another phone: lb, and a custom Exercise "Plank Hold". */
 function backupFromAnotherPhone(): string {
   const other = createSeededTestDatabase();
   updateSettings(other, { displayUnit: 'lb' });
@@ -30,7 +28,6 @@ function backupFromAnotherPhone(): string {
   return JSON.stringify(exportBackup(other, new Date(2026, 10, 1, 8, 0)));
 }
 
-/** A database with data the lifter would lose: kg, and a custom Exercise "Farmer Carry". */
 function currentData() {
   const db = createSeededTestDatabase();
   createExercise(db, { name: 'Farmer Carry', kind: 'duration' });
@@ -45,7 +42,6 @@ async function tapImport() {
   await act(async () => {});
 }
 
-/** Taps the button labelled `label` in the alert the app last showed. */
 async function tapAlertButton(alert: jest.SpyInstance<void, Parameters<typeof Alert.alert>>, label: string) {
   const button = (alert.mock.lastCall?.[2] ?? []).find((b) => b.text === label);
   if (!button) throw new Error(`No "${label}" button in the alert`);
@@ -124,7 +120,6 @@ describe('Settings import', () => {
     pickFile(backupFromAnotherPhone());
     const alert = jest.spyOn(Alert, 'alert');
     await renderApp(db, '/settings');
-    // Simulates the phone failing mid-write, after the old data is deleted.
     db.$client.exec(`CREATE TRIGGER fail_mid_import BEFORE INSERT ON exercises BEGIN SELECT RAISE(ABORT, 'disk full'); END`);
 
     await tapImport();
@@ -142,7 +137,6 @@ describe('Settings import', () => {
 describe('A copy left from an earlier import', () => {
   const NOTICE = 'A copy of your data from before an import is still saved.';
 
-  /** The app was closed after saving the copy and before the import finished. */
   function leaveCopy(text: string) {
     const file = beforeImportFile();
     file.create();

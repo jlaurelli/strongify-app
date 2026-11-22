@@ -8,10 +8,6 @@ import { createRoutineFromWorkout } from '@/db/routines';
 import { useAction } from '@/hooks/use-action';
 import { useTheme } from '@/hooks/use-theme';
 
-/**
- * "Save as new Routine" for any Workout, finished or past: asks for a name, then creates a
- * Routine with the Workout's Exercises and logged Sets as Target Sets.
- */
 export function SaveAsRoutine({ workoutId, suggestedName }: { workoutId: string; suggestedName: string }) {
   const act = useAction();
   const colors = useTheme();

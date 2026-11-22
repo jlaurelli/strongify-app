@@ -1,6 +1,5 @@
 import type { RuleViolationCode } from '@/db/errors';
 
-/** What the lifter sees when a write is refused, keyed by the rule it would break. */
 export const RULE_VIOLATION_MESSAGES: Record<RuleViolationCode, string> = {
   notFound: 'That item no longer exists.',
   exerciseNameEmpty: 'Give the Exercise a name.',

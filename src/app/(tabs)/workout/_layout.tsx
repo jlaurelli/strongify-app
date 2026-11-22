@@ -2,7 +2,6 @@ import { Stack } from 'expo-router';
 
 import { useTheme } from '@/hooks/use-theme';
 
-// A link straight to an inner screen still has the Workout tab underneath it to go back to.
 export const unstable_settings = { anchor: 'index' };
 
 export default function WorkoutLayout() {

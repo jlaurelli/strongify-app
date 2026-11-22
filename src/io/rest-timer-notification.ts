@@ -2,11 +2,9 @@ import * as Notifications from 'expo-notifications';
 // A named import: eslint-plugin-import can't follow this enum through the package's namespace.
 import { AndroidImportance } from 'expo-notifications';
 
-/** The Android channel the Rest Timer notification is posted on, and its fixed identifier. */
 const CHANNEL_ID = 'rest-timer';
 const NOTIFICATION_ID = 'rest-timer';
 
-// Shown even while the app is open: the lifter may be looking at another tab.
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
@@ -18,17 +16,8 @@ Notifications.setNotificationHandler({
 
 let pending: Promise<void> = Promise.resolve();
 
-/**
- * Brings the phone's Rest Timer notification in line with the stored rest end time: one
- * notification at `restEndsAt`, or none when it is null or already past. Calls run one after
- * another, so the last end time asked for always wins and at most one is ever scheduled.
- *
- * Asks for notification permission the first time a Rest Timer needs it. Without permission
- * nothing is scheduled; the on-screen countdown does not depend on it.
- */
 export function syncRestTimerNotification(restEndsAt: Date | null): Promise<void> {
   pending = pending.then(() => sync(restEndsAt)).catch((error: unknown) => {
-    // A failed notification must never break logging; the countdown still shows on screen.
     console.warn('Could not update the Rest Timer notification', error);
   });
   return pending;
@@ -53,26 +42,18 @@ async function sync(restEndsAt: Date | null): Promise<void> {
   });
 }
 
-/**
- * Whether the phone allows On-time Alerts. On Android they are the SCHEDULE_EXACT_ALARM permission,
- * the only one app.json declares: Play restricts USE_EXACT_ALARM to alarm-clock and calendar apps.
- * SCHEDULE_EXACT_ALARM is granted on Android 12 and 13 but denied by default for new installs on
- * Android 14+, where the lifter can allow it from Settings (`allowOnTimeAlerts`). Always true on iOS.
- */
+// SCHEDULE_EXACT_ALARM, not USE_EXACT_ALARM: Play restricts that to alarm-clock and calendar apps.
+// It is granted on Android 12 and 13, but denied by default for new installs on Android 14+.
 export async function onTimeAlertsAllowed(): Promise<boolean> {
   try {
     return (await Notifications.getExactAlarmPermissionsAsync()).granted;
   } catch (error) {
-    // Not knowing is treated as not allowed, so Settings offers the system setting.
     console.warn('Could not check whether On-time Alerts are allowed', error);
     return false;
   }
 }
 
-/**
- * Opens the system screen where the lifter can allow On-time Alerts, and says whether they are
- * allowed once the lifter comes back. Revoking them there restarts the app, so this may never resolve.
- */
+// Revoking the permission on the system screen restarts the app, so this may never resolve.
 export async function allowOnTimeAlerts(): Promise<boolean> {
   return (await Notifications.requestExactAlarmPermissionsAsync()).granted;
 }
@@ -88,7 +69,6 @@ async function ensurePermission(): Promise<boolean> {
   });
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return true;
-  // Asked once, on the first Rest Timer; a denial is respected rather than asked again.
   if (current.status !== 'undetermined') return false;
   return (await Notifications.requestPermissionsAsync()).granted;
 }
