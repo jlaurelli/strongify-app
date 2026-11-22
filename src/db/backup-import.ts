@@ -1,4 +1,5 @@
 import { isExerciseNameAvailable, type ExerciseKind } from '@/domain/exercise';
+import { isValidItemState, type ItemFlags } from '@/domain/item-origin';
 import type { WeightUnit } from '@/domain/weight';
 
 import {
@@ -41,7 +42,8 @@ export function importBackup(db: Database, text: string): void {
  * Parses and checks a Backup file's text against the strict schema of the current version:
  * every required field present with the right type, no unknown fields, enums from their lists,
  * unique ids, every reference pointing at a record in the same Backup, and the rules the app
- * enforces on its own data (non-empty names, unique active Exercise names, one Active Workout,
+ * enforces on its own data (non-empty names, unique active Exercise names, valid origin and
+ * Archived combinations for Exercises and Routines, one Active Workout,
  * valid times, no Rest Timer on a finished Workout, completed Sets that fit their Exercise Kind).
  * Throws a RuleViolation ('invalidBackup') whose message says where the file is wrong.
  */
@@ -259,6 +261,9 @@ function checkRelations(backup: Backup): void {
   const routineIds = uniqueIds(backup.routines, 'routines');
   uniqueIds(backup.workouts, 'workouts');
 
+  backup.exercises.forEach((e, index) => checkItemState(e, `exercises[${index}]`));
+  backup.routines.forEach((r, index) => checkItemState(r, `routines[${index}]`));
+
   backup.exercises.forEach((e, index) => {
     if (!e.archived && !isExerciseNameAvailable(e.name, backup.exercises.slice(0, index))) {
       throw invalid(`exercises[${index}].name "${e.name}" is already used by another active Exercise`);
@@ -290,6 +295,13 @@ function checkRelations(backup: Backup): void {
   if (backup.workouts.filter((w) => w.finishedAt === null).length > 1) {
     throw invalid('The backup has more than one Active Workout');
   }
+}
+
+/** An Exercise or Routine whose flags make sense together (see `isValidItemState`). */
+function checkItemState(item: ItemFlags & { name: string }, path: string): void {
+  if (isValidItemState(item)) return;
+  const problem = item.builtIn ? 'is an Archived built-in but not Customised' : 'is custom but marked Customised';
+  throw invalid(`${path} "${item.name}" ${problem}`);
 }
 
 function deleteEverything(db: Database): void {
