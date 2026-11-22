@@ -1,5 +1,5 @@
 import { isExerciseNameAvailable, type ExerciseKind } from '@/domain/exercise';
-import { isValidItemState, type ItemFlags } from '@/domain/item-origin';
+import { isValidCustomisedState, type CustomisedFlags } from '@/domain/customised';
 import type { WeightUnit } from '@/domain/weight';
 import { workoutState } from '@/domain/workout-state';
 
@@ -271,8 +271,8 @@ function checkRelations(backup: Backup): void {
   const routineIds = uniqueIds(backup.routines, 'routines');
   uniqueIds(backup.workouts, 'workouts');
 
-  backup.exercises.forEach((e, index) => checkItemState(e, `exercises[${index}]`));
-  backup.routines.forEach((r, index) => checkItemState(r, `routines[${index}]`));
+  backup.exercises.forEach((e, index) => checkCustomisedState(e, `exercises[${index}]`));
+  backup.routines.forEach((r, index) => checkCustomisedState(r, `routines[${index}]`));
 
   backup.exercises.forEach((e, index) => {
     if (!e.archived && !isExerciseNameAvailable(e.name, backup.exercises.slice(0, index))) {
@@ -307,11 +307,11 @@ function checkRelations(backup: Backup): void {
   }
 }
 
-/** An Exercise or Routine whose flags make sense together (see `isValidItemState`). */
-function checkItemState(item: ItemFlags & { name: string }, path: string): void {
-  if (isValidItemState(item)) return;
-  const problem = item.builtIn ? 'is an Archived built-in but not Customised' : 'is custom but marked Customised';
-  throw invalid(`${path} "${item.name}" ${problem}`);
+/** An Exercise or Routine whose flags make sense together (see `isValidCustomisedState`). */
+function checkCustomisedState(exerciseOrRoutine: CustomisedFlags & { name: string }, path: string): void {
+  if (isValidCustomisedState(exerciseOrRoutine)) return;
+  const problem = exerciseOrRoutine.builtIn ? 'is an Archived built-in but not Customised' : 'is custom but marked Customised';
+  throw invalid(`${path} "${exerciseOrRoutine.name}" ${problem}`);
 }
 
 function deleteEverything(db: Database): void {
