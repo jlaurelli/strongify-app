@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications';
-// A named import: eslint-plugin-import can't follow this enum through the package's namespace.
+// External: a named import, because eslint-plugin-import can't follow this enum through the package's namespace.
 import { AndroidImportance } from 'expo-notifications';
 
 const CHANNEL_ID = 'rest-timer';
@@ -34,7 +34,7 @@ async function sync(restEndsAt: Date | null): Promise<void> {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
       date: restEndsAt,
       channelId: CHANNEL_ID,
-      // alarmClock (setAlarmClock()) arrives on time with the screen off, never deferred to save
+      // External: alarmClock (setAlarmClock()) arrives on time with the screen off, never deferred to save
       // battery. Without On-time Alerts, expo-notifications schedules it best effort instead,
       // which may arrive late.
       delivery: 'alarmClock',
@@ -42,7 +42,7 @@ async function sync(restEndsAt: Date | null): Promise<void> {
   });
 }
 
-// SCHEDULE_EXACT_ALARM, not USE_EXACT_ALARM: Play restricts that to alarm-clock and calendar apps.
+// External: SCHEDULE_EXACT_ALARM, not USE_EXACT_ALARM: Play restricts that to alarm-clock and calendar apps.
 // It is granted on Android 12 and 13, but denied by default for new installs on Android 14+.
 export async function onTimeAlertsAllowed(): Promise<boolean> {
   try {
@@ -53,13 +53,13 @@ export async function onTimeAlertsAllowed(): Promise<boolean> {
   }
 }
 
-// Revoking the permission on the system screen restarts the app, so this may never resolve.
+// External: revoking the permission on the system screen restarts the app, so this may never resolve.
 export async function allowOnTimeAlerts(): Promise<boolean> {
   return (await Notifications.requestExactAlarmPermissionsAsync()).granted;
 }
 
 async function ensurePermission(): Promise<boolean> {
-  // Android 13+ only shows the permission prompt once a channel exists. Creating it again is a no-op.
+  // External: Android 13+ only shows the permission prompt once a channel exists. Creating it again is a no-op.
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
     name: 'Rest Timer',
     description: 'Tells you when rest is over',

@@ -215,7 +215,7 @@ describe('Rest Timer notification permission', () => {
 });
 
 describe('Rest Timer delivery', () => {
-  // expo-notifications schedules alarmClock best effort without On-time Alerts.
+  // External: expo-notifications schedules alarmClock best effort without On-time Alerts.
   it('asks for the notification to arrive on time', async () => {
     await startPushAndCompleteFirstSet();
     expect(await scheduledTimes()).toEqual([seconds(180)]);
@@ -226,7 +226,7 @@ describe('Rest Timer delivery', () => {
 });
 
 describe('Rest Timer on launch', () => {
-  // The data is set up before the app renders, which starts fake timers at the real time.
+  // External: the data is set up before the app renders, which starts fake timers at the real time.
   beforeEach(() => jest.useRealTimers());
 
   function restedBeforeKill(secondsAgo: number) {
@@ -234,7 +234,7 @@ describe('Rest Timer on launch', () => {
     const id = startWorkout(db, { routineId: 'push', now: new Date() });
     const [set] = getWorkout(db, id).exercises[0].sets;
     updateSet(db, set.id, { load: 100 });
-    // Half a second of slack so the time spent rendering doesn't tip the countdown into the next second.
+    // External: half a second of slack so the time spent rendering doesn't tip the countdown into the next second.
     completeSet(db, set.id, new Date(Date.now() - secondsAgo * 1000 + 500));
     return db;
   }

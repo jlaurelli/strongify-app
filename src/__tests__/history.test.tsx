@@ -4,8 +4,10 @@ import * as Notifications from 'expo-notifications';
 import { Alert } from 'react-native';
 
 import type { Database } from '@/db/database';
+import { logFinishedWorkout } from '@/db/testing/log-finished-workout';
 import { createSeededTestDatabase } from '@/db/testing/test-database';
-import { completeSet, findWorkout, getActiveWorkout, getWorkout, listWorkouts, logPastWorkout, saveWorkoutEdits, updateSet } from '@/db/workouts';
+import { findWorkout, getActiveWorkout, getWorkout, listWorkouts, logPastWorkout } from '@/db/workouts';
+import { pressAlertButton } from '@/testing/alerts';
 import { renderApp } from '@/testing/render-app';
 
 beforeEach(() => {
@@ -17,28 +19,18 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-async function pressAlertButton(text: string) {
-  const calls = jest.mocked(Alert.alert).mock.calls;
-  const button = calls.at(-1)?.[2]?.find((b) => b.text === text);
-  if (!button) throw new Error(`No Alert button "${text}"`);
-  await act(async () => button.onPress?.());
-}
-
 function logPush(
   db: Database,
   day: number,
   { weight = 100, benchTop = weight, minutes = 65 }: { weight?: number; benchTop?: number; minutes?: number } = {},
 ): string {
   const startedAt = new Date(2026, 2, day, 18, 0);
-  const id = logPastWorkout(db, { routineId: 'push', startedAt, finishedAt: new Date(startedAt.getTime() + minutes * 60_000) });
-  getWorkout(db, id).exercises.forEach(({ sets }, e) =>
-    sets.forEach((set, s) => {
-      updateSet(db, set.id, { load: e === 0 && s === 0 ? benchTop : weight, reps: 5 });
-      completeSet(db, set.id, startedAt);
-    }),
-  );
-  saveWorkoutEdits(db, id);
-  return id;
+  return logFinishedWorkout(db, {
+    routineId: 'push',
+    startedAt,
+    finishedAt: new Date(startedAt.getTime() + minutes * 60_000),
+    routineSets: (e, s) => ({ load: e === 0 && s === 0 ? benchTop : weight, reps: 5 }),
+  });
 }
 
 describe('History', () => {

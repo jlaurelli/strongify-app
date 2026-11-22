@@ -4,29 +4,21 @@ import { Alert } from 'react-native';
 
 import type { Database } from '@/db/database';
 import { createExercise, findExercise, getExercise, listExercises, updateExercise } from '@/db/exercises';
+import { logFinishedWorkout } from '@/db/testing/log-finished-workout';
 import { createSeededTestDatabase } from '@/db/testing/test-database';
-import { addExerciseToWorkout, completeSet, getWorkout, logPastWorkout, saveWorkoutEdits, updateSet } from '@/db/workouts';
+
+import { pressAlertButton } from '@/testing/alerts';
 import { renderApp } from '@/testing/render-app';
 
 function logOneSet(db: Database, exerciseId: string) {
-  const startedAt = new Date('2026-01-05T18:00:00Z');
-  const workoutId = logPastWorkout(db, { startedAt, finishedAt: new Date('2026-01-05T19:00:00Z') });
-  addExerciseToWorkout(db, workoutId, exerciseId);
-  const setId = getWorkout(db, workoutId).exercises[0].sets[0].id;
-  updateSet(db, setId, { load: 100, reps: 5 });
-  completeSet(db, setId, startedAt);
-  saveWorkoutEdits(db, workoutId);
+  logFinishedWorkout(db, {
+    startedAt: new Date('2026-01-05T18:00:00Z'),
+    exercises: [{ exerciseId, sets: [{ load: 100, reps: 5 }] }],
+  });
 }
 
 async function search(text: string) {
   await fireEvent.changeText(screen.getByLabelText('Search Exercises'), text);
-}
-
-async function confirm(alert: jest.SpyInstance<void, Parameters<typeof Alert.alert>>, label: string) {
-  const buttons = alert.mock.lastCall?.[2] ?? [];
-  const button = buttons.find((b) => b.text === label);
-  if (!button?.onPress) throw new Error(`No "${label}" button in the confirmation`);
-  await act(async () => button.onPress?.());
 }
 
 describe('Exercises tab', () => {
@@ -135,7 +127,7 @@ describe('Exercises tab', () => {
   });
 
   it('asks for confirmation, then deletes an Exercise that was never used', async () => {
-    const alert = jest.spyOn(Alert, 'alert');
+    jest.spyOn(Alert, 'alert');
     const db = createSeededTestDatabase();
     const id = createExercise(db, { name: 'Farmer Carry', kind: 'duration' });
     await renderApp(db, '/exercises');
@@ -146,7 +138,7 @@ describe('Exercises tab', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Remove Exercise' }));
     expect(findExercise(db, id)).not.toBeNull();
 
-    await confirm(alert, 'Remove');
+    await pressAlertButton('Remove');
 
     expect(findExercise(db, id)).toBeNull();
     expect(screen).toHavePathname('/exercises');
@@ -154,14 +146,14 @@ describe('Exercises tab', () => {
   });
 
   it('archives an Exercise with history when removed, and restores it from the Archived list', async () => {
-    const alert = jest.spyOn(Alert, 'alert');
+    jest.spyOn(Alert, 'alert');
     const db = createSeededTestDatabase();
     const id = createExercise(db, { name: 'Farmer Carry', kind: 'weightReps' });
     logOneSet(db, id);
     await renderApp(db, `/exercises/${id}/edit`);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Remove Exercise' }));
-    await confirm(alert, 'Remove');
+    await pressAlertButton('Remove');
 
     expect(getExercise(db, id).archived).toBe(true);
     expect(screen).toHavePathname('/exercises');

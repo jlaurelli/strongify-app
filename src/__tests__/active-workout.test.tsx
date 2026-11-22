@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { fireEvent, screen } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
 import type { Database } from '@/db/database';
@@ -6,6 +6,7 @@ import { listRoutines } from '@/db/routines';
 import { updateSettings } from '@/db/settings';
 import { createSeededTestDatabase } from '@/db/testing/test-database';
 import { completeSet, finishWorkout, getActiveWorkout, getWorkout, startWorkout, updateSet } from '@/db/workouts';
+import { pressAlertButton } from '@/testing/alerts';
 import { renderApp } from '@/testing/render-app';
 
 function loggedPushLastWeek(db: Database, weight: number, reps: number) {
@@ -17,13 +18,6 @@ function loggedPushLastWeek(db: Database, weight: number, reps: number) {
     completeSet(db, set.id, startedAt);
   }
   finishWorkout(db, id, new Date(startedAt.getTime() + 3600 * 1000));
-}
-
-async function pressAlertButton(text: string) {
-  const calls = jest.mocked(Alert.alert).mock.calls;
-  const button = calls.at(-1)?.[2]?.find((b) => b.text === text);
-  if (!button) throw new Error(`No Alert button "${text}"`);
-  await act(async () => button.onPress?.());
 }
 
 beforeEach(() => {

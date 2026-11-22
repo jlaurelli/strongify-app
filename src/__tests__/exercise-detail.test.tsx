@@ -3,33 +3,14 @@ import { fireEvent, screen, within } from 'expo-router/testing-library';
 import type { Database } from '@/db/database';
 import { createExercise } from '@/db/exercises';
 import { updateSettings } from '@/db/settings';
+import { logFinishedWorkout, type LoggedSetInput } from '@/db/testing/log-finished-workout';
 import { createSeededTestDatabase } from '@/db/testing/test-database';
-import { addExerciseToWorkout, addSet, completeSet, getWorkout, logPastWorkout, saveWorkoutEdits, updateSet } from '@/db/workouts';
-import type { WeightUnit } from '@/domain/weight';
+import { getWorkout } from '@/db/workouts';
+
 import { renderApp } from '@/testing/render-app';
 
-type LoggedSetInput = {
-  load?: number;
-  unit?: WeightUnit;
-  reps?: number;
-  durationSeconds?: number;
-  isWarmUp?: boolean;
-};
-
 function logWorkout(db: Database, exerciseId: string, name: string, day: string, sets: LoggedSetInput[]): string {
-  const startedAt = new Date(`${day}T18:00:00Z`);
-  const workoutId = logPastWorkout(db, { name, startedAt, finishedAt: new Date(`${day}T19:00:00Z`) });
-  const workoutExerciseId = addExerciseToWorkout(db, workoutId, exerciseId);
-  for (let i = 1; i < sets.length; i++) addSet(db, workoutExerciseId);
-  const setIds = getWorkout(db, workoutId).exercises[0].sets.map((s) => s.id);
-  sets.forEach(({ load, unit = 'kg', reps, durationSeconds, isWarmUp }, i) => {
-    updateSettings(db, { displayUnit: unit });
-    updateSet(db, setIds[i], { load, reps, durationSeconds, isWarmUp });
-    completeSet(db, setIds[i], startedAt);
-  });
-  updateSettings(db, { displayUnit: 'kg' });
-  saveWorkoutEdits(db, workoutId);
-  return workoutId;
+  return logFinishedWorkout(db, { name, startedAt: new Date(`${day}T18:00:00Z`), exercises: [{ exerciseId, sets }] });
 }
 
 function seedMixedUnitBench(db: Database) {

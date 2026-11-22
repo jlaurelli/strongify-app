@@ -1,22 +1,16 @@
-import { act, fireEvent, screen, within } from 'expo-router/testing-library';
+import { fireEvent, screen, within } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
 import { createRoutine, findRoutine, getRoutine, listRoutines } from '@/db/routines';
 import { EMPTY_SET_VALUES } from '@/db/set-values';
 import { createSeededTestDatabase } from '@/db/testing/test-database';
 import { getWorkout, logPastWorkout, startWorkout } from '@/db/workouts';
+import { pressAlertButton } from '@/testing/alerts';
 import { renderApp } from '@/testing/render-app';
 
 const kg = (value: number) => ({ value, unit: 'kg' as const });
 
 const editor = () => within(screen.getByTestId('routine-editor-screen'));
-
-async function confirm(alert: jest.SpyInstance<void, Parameters<typeof Alert.alert>>, label: string) {
-  const buttons = alert.mock.lastCall?.[2] ?? [];
-  const button = buttons.find((b) => b.text === label);
-  if (!button?.onPress) throw new Error(`No "${label}" button in the confirmation`);
-  await act(async () => button.onPress?.());
-}
 
 async function addExercise(search: string, name: string) {
   await fireEvent.press(editor().getByRole('button', { name: 'Add Exercise' }));
@@ -107,7 +101,7 @@ describe('Routines', () => {
     expect(alert).toHaveBeenLastCalledWith('Remove Arms?', expect.any(String), expect.any(Array));
     expect(listRoutines(db).map((r) => r.name)).toContain('Arms');
 
-    await confirm(alert, 'Remove');
+    await pressAlertButton('Remove');
 
     expect(listRoutines(db).map((r) => r.name)).not.toContain('Arms');
     expect(getRoutine(db, routineId).archived).toBe(true);
@@ -117,13 +111,13 @@ describe('Routines', () => {
   });
 
   it('deletes a Routine no Workout came from', async () => {
-    const alert = jest.spyOn(Alert, 'alert');
+    jest.spyOn(Alert, 'alert');
     const db = createSeededTestDatabase();
     const routineId = createRoutine(db, { name: 'Arms', exercises: [] });
     await renderApp(db, `/workout/routines/${routineId}`);
 
     await fireEvent.press(editor().getByRole('button', { name: 'Remove Routine' }));
-    await confirm(alert, 'Remove');
+    await pressAlertButton('Remove');
 
     expect(findRoutine(db, routineId)).toBeNull();
   });

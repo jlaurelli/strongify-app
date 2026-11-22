@@ -15,7 +15,7 @@ export function parseLocalDateTime(date: string, time: string): Date | null {
   const [year, month, day, hours, minutes] = [d[1], d[2], d[3], t[1], t[2]].map(Number);
   if (hours > 23 || minutes > 59) return null;
   const result = new Date(year, month - 1, day, hours, minutes);
-  // Date rolls 30 February over into March; a real date comes back unchanged.
+  // External: Date rolls 30 February over into March; a real date comes back unchanged.
   if (result.getFullYear() !== year || result.getMonth() !== month - 1 || result.getDate() !== day) return null;
   return result;
 }
