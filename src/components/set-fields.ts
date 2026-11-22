@@ -40,7 +40,7 @@ export function steppedValue(
   return move(values[field] ?? 0, displayUnit);
 }
 
-/** Avoids floating-point noise such as 102.49999 after stepping. */
+// External: floating-point maths leaves noise such as 102.49999 after stepping.
 function round(n: number): number {
   return Math.round(n * 100) / 100;
 }

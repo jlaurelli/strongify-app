@@ -3,24 +3,11 @@ import { Alert } from 'react-native';
 
 import type { Database } from '@/db/database';
 import { removeExercise } from '@/db/exercises';
+import { logFinishedWorkout } from '@/db/testing/log-finished-workout';
 import { createSeededTestDatabase } from '@/db/testing/test-database';
-import {
-  addExerciseToWorkout,
-  completeSet,
-  getActiveWorkout,
-  getWorkout,
-  logPastWorkout,
-  startWorkout,
-  updateSet,
-} from '@/db/workouts';
+import { completeSet, getActiveWorkout, getWorkout, startWorkout, updateSet } from '@/db/workouts';
+import { pressAlertButton } from '@/testing/alerts';
 import { renderApp } from '@/testing/render-app';
-
-async function pressAlertButton(text: string) {
-  const calls = jest.mocked(Alert.alert).mock.calls;
-  const button = calls.at(-1)?.[2]?.find((b) => b.text === text);
-  if (!button) throw new Error(`No Alert button "${text}"`);
-  await act(async () => button.onPress?.());
-}
 
 beforeEach(() => {
   jest.spyOn(Alert, 'alert');
@@ -64,8 +51,10 @@ describe('Adding an Exercise', () => {
 
   it('hides Archived Exercises from the picker', async () => {
     const db = createSeededTestDatabase();
-    const past = logPastWorkout(db, { startedAt: new Date(2026, 0, 1, 9), finishedAt: new Date(2026, 0, 1, 10) });
-    addExerciseToWorkout(db, past, 'side-plank');
+    logFinishedWorkout(db, {
+      startedAt: new Date(2026, 0, 1, 9),
+      exercises: [{ exerciseId: 'side-plank', sets: [{ durationSeconds: 30 }] }],
+    });
     expect(removeExercise(db, 'side-plank')).toBe('archived');
     startWorkout(db, { now: new Date() });
     await renderApp(db, '/active-workout');

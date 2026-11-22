@@ -1,4 +1,4 @@
-// Regenerates the git-ignored type files the type check relies on, which Expo otherwise
+// External: regenerates the git-ignored type files the type check relies on, which Expo otherwise
 // only writes when the dev server starts: expo-env.d.ts, and .expo/types/router.d.ts for
 // typed routes. Without this, a fresh clone fails on asset imports, and a stale copy fails
 // on any route added since the dev server last ran.

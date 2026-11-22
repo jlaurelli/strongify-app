@@ -3,7 +3,7 @@ import { File } from 'expo-file-system';
 
 export async function pickTextFile(): Promise<string | null> {
   const result = await DocumentPicker.getDocumentAsync({
-    // Some Android providers (Drive, Downloads) report .json files as text/plain or
+    // External: some Android providers (Drive, Downloads) report .json files as text/plain or
     // application/octet-stream.
     type: ['application/json', 'text/plain', 'application/octet-stream'],
     copyToCacheDirectory: true,

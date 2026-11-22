@@ -2,27 +2,14 @@
 import type { Database } from '../database';
 import { createExercise } from '../exercises';
 import { progressSeries } from '../progress';
-import { updateSettings } from '../settings';
-import { createSeededTestDatabase } from '../testing/test-database';
-import { addExerciseToWorkout, addSet, completeSet, getWorkout, logPastWorkout, saveWorkoutEdits, updateSet } from '../workouts';
-import type { WeightUnit } from '@/domain/weight';
 
-type SetInput = { load?: number; unit?: WeightUnit; reps?: number; durationSeconds?: number; isWarmUp?: boolean };
+import { logFinishedWorkout, type LoggedSetInput } from '../testing/log-finished-workout';
+import { createSeededTestDatabase } from '../testing/test-database';
 
 const day = (d: number) => new Date(2026, 0, d, 18);
 
-function logWorkout(db: Database, exerciseId: string, startedAt: Date, sets: SetInput[]) {
-  const workoutId = logPastWorkout(db, { startedAt, finishedAt: new Date(startedAt.getTime() + 3600_000) });
-  const workoutExerciseId = addExerciseToWorkout(db, workoutId, exerciseId);
-  for (let i = 1; i < sets.length; i++) addSet(db, workoutExerciseId);
-  const setIds = getWorkout(db, workoutId).exercises[0].sets.map((s) => s.id);
-  sets.forEach(({ load, unit = 'kg', reps, durationSeconds, isWarmUp }, i) => {
-    updateSettings(db, { displayUnit: unit });
-    updateSet(db, setIds[i], { load, reps, durationSeconds, isWarmUp });
-    completeSet(db, setIds[i], startedAt);
-  });
-  updateSettings(db, { displayUnit: 'kg' });
-  saveWorkoutEdits(db, workoutId);
+function logWorkout(db: Database, exerciseId: string, startedAt: Date, sets: LoggedSetInput[]) {
+  logFinishedWorkout(db, { startedAt, exercises: [{ exerciseId, sets }] });
 }
 
 describe('progress series', () => {

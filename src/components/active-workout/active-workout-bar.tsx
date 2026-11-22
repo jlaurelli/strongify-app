@@ -12,7 +12,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { restSecondsLeft } from './rest-timer';
 
 export function ActiveWorkoutBar() {
-  // Native tabs keep every tab mounted; unfocused ones skip the read and the clock tick.
+  // External: native tabs keep every tab mounted; unfocused ones skip the read and the clock tick.
   return useIsFocused() ? <FocusedBar /> : null;
 }
 

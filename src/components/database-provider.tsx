@@ -19,7 +19,7 @@ function useDatabaseContext(): DatabaseContextValue {
 }
 
 export function useRead<T>(read: (db: Database) => T): T {
-  // The database changes outside React's view, so the compiler must not cache the read on `db`.
+  // External: the database changes outside React's view, so the compiler must not cache the read on `db`.
   // useContext subscribes to the provider, whose value changes on every write, so the read re-runs.
   'use no memo';
   return read(useDatabaseContext().db);

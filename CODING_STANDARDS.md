@@ -8,7 +8,7 @@ Names in code, UI copy and tests use the terms in `GLOSSARY.md`, in the sense de
 
 ## The code is the source of truth
 
-Names, types and tests say what code does and why; a comment saying the same goes stale when the code changes. A comment is a finding unless a tool reads it (lint escapes, `@jest-environment`, `@type`, generated-file headers) or it records a fact from outside this repo that the code cannot show: a platform, library or store-policy quirk the code works around.
+Lint allows only tool directives and comments starting `External:`. An `External:` comment is a finding unless it records a fact from outside this repo that the code works around (a platform, library or store-policy quirk); one that explains our own code belongs in names, types and tests instead.
 
 ## Deep links open, taps act
 

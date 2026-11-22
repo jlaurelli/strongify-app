@@ -10,7 +10,7 @@ import * as schema from '../schema';
 const MIGRATIONS = path.join(__dirname, '../migrations');
 const FIXTURES = path.join(__dirname, 'migration-fixtures');
 
-// Drizzle's migrator needs the better-sqlite3 driver, so this is narrower than `Database`.
+// External: Drizzle's migrator needs the better-sqlite3 driver, so this is narrower than `Database`.
 export type FixtureDatabase = BetterSQLite3Database<typeof schema> & { $client: Sqlite.Database };
 
 type Journal = { entries: { idx: number; tag: string }[] };

@@ -4,8 +4,9 @@ import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
 import { updateSettings } from '@/db/settings';
+import { logFinishedWorkout } from '@/db/testing/log-finished-workout';
 import { createSeededTestDatabase } from '@/db/testing/test-database';
-import { addExerciseToWorkout, completeSet, getWorkout, logPastWorkout, updateSet } from '@/db/workouts';
+
 import { renderApp } from '@/testing/render-app';
 
 function sharedFile() {
@@ -37,15 +38,11 @@ describe('Settings exports', () => {
 
   it('exports completed Sets as CSV and opens the share sheet with it', async () => {
     const db = createSeededTestDatabase();
-    const workoutId = logPastWorkout(db, {
+    logFinishedWorkout(db, {
       name: 'Bench day',
       startedAt: new Date(2026, 10, 2, 9),
-      finishedAt: new Date(2026, 10, 2, 10),
+      exercises: [{ exerciseId: 'bench-press-barbell', sets: [{ load: 100, reps: 5, completedAt: new Date(2026, 10, 2, 9, 5) }] }],
     });
-    addExerciseToWorkout(db, workoutId, 'bench-press-barbell');
-    const setId = getWorkout(db, workoutId).exercises[0].sets[0].id;
-    updateSet(db, setId, { load: 100, reps: 5 });
-    completeSet(db, setId, new Date(2026, 10, 2, 9, 5));
     await renderApp(db, '/settings');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Export Sets as CSV' }));

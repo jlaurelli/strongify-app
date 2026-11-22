@@ -20,7 +20,7 @@ export function SetPager({
     latest.current = { canGo, onGo, width };
   });
 
-  // The handlers read the ref only during gestures, never during render.
+  // External: React's ref rule can't see that the handlers read the ref only during gestures, never during render.
   // eslint-disable-next-line react-hooks/refs
   const [responder] = useState(() =>
     PanResponder.create({
