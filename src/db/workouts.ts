@@ -79,7 +79,8 @@ export function getActiveWorkout(db: Database): WorkoutDetail | null {
 
 /**
  * Finished Workouts, newest first, with the Exercises and number of their completed Sets (so a
- * Workout Being Edited shows only what is saved).
+ * Workout Being Edited shows only what is saved). One with no completed Sets yet, such as a past
+ * Workout just logged, is left out until one is completed.
  */
 export function listWorkouts(db: Database): (WorkoutRow & { exerciseNames: string[]; setCount: number })[] {
   const workouts = db
@@ -88,15 +89,18 @@ export function listWorkouts(db: Database): (WorkoutRow & { exerciseNames: strin
     .where(isNotNull(schema.workouts.finishedAt))
     .orderBy(desc(schema.workouts.startedAt))
     .all();
-  return workouts.map((workout) => {
+  return workouts.flatMap((workout) => {
     const logged = getWorkout(db, workout.id)
       .exercises.map((e) => ({ name: e.exercise.name, setCount: completedSets(e.sets).length }))
       .filter((e) => e.setCount > 0);
-    return {
-      ...workout,
-      exerciseNames: logged.map((e) => e.name),
-      setCount: logged.reduce((n, e) => n + e.setCount, 0),
-    };
+    if (logged.length === 0) return [];
+    return [
+      {
+        ...workout,
+        exerciseNames: logged.map((e) => e.name),
+        setCount: logged.reduce((n, e) => n + e.setCount, 0),
+      },
+    ];
   });
 }
 
