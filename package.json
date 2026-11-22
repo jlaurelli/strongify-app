@@ -56,7 +56,7 @@
     "generate:catalog": "node ./scripts/generate-catalog.js",
     "db:generate": "drizzle-kit generate",
     "db:snapshot-fixture": "tsx ./scripts/snapshot-migration-fixture.ts",
-    "typecheck": "node ./scripts/ensure-expo-env.js && tsc --noEmit",
+    "typecheck": "node ./scripts/generate-expo-types.js && tsc --noEmit",
     "check": "npm run typecheck && npm run lint && npm test",
     "prepare": "git config core.hooksPath .githooks",
     "check:generated": "sh ./scripts/check-generated.sh"
