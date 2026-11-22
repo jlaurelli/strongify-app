@@ -25,7 +25,7 @@ export function prepareDatabase(): Promise<void> {
 export type Startup = { status: 'loading' } | { status: 'ready'; db: Database } | { status: 'failed'; error: Error };
 
 /** Where app startup is: Loading until the on-device Database is prepared, then Ready or Failed. */
-export function useDatabaseReady(): Startup {
+export function useStartup(): Startup {
   const [state, setState] = useState<Startup>({ status: 'loading' });
 
   useEffect(() => {
