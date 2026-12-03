@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 830" width="1400" height="830" role="img" aria-label="Strongify architecture. One Expo and React Native app on an Android phone. The UI layer (root layout, Expo Router screens, components and hooks, and the database provider) reads and writes only through the src/db functions, which apply the plain TypeScript rules in src/domain and store everything in strongify.db, a SQLite file on the phone. use-startup.ts runs migrations and syncs the built-in catalog before the screens open. The UI reaches Android notifications, the share sheet, the document picker and files through src/io. At build time, generate-catalog.js turns docs/built-in-catalog.md into src/domain/catalog.ts.">
+<title>Strongify architecture</title>
+<style>
+svg { --bg: #ffffff; --sheet: #ffffff; --zone: #eef1f5; --core: #e6edfa; --line: #c3cad6; --fg: #19202c;
+  --muted: #5a6476; --accent: #2253c4; --ext: #f7f3ec; --data: #edf5ef;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  svg { --bg: #0d1117; --sheet: #161b22; --zone: #1c222b; --core: #1b2540; --line: #3b4554; --fg: #e3e7ee;
+    --muted: #9aa4b4; --accent: #84a9ff; --ext: #262219; --data: #18261d; }
+}
+.bg { fill: var(--bg); }
+.z-phone { fill: none; stroke: var(--line); stroke-width: 1.4; }
+.z-app { fill: var(--zone); stroke: var(--line); stroke-width: 1.2; }
+.z-layer { fill: none; stroke: var(--line); stroke-dasharray: 4 4; }
+.z-core { fill: var(--core); stroke: var(--accent); stroke-width: 1.3; }
+.z-build { fill: var(--zone); stroke: var(--line); stroke-width: 1.4; stroke-dasharray: 7 5; }
+.zone { font: 600 11.5px var(--sans); letter-spacing: 0.09em; text-transform: uppercase; fill: var(--muted); }
+.comp rect { fill: var(--sheet); stroke: var(--line); }
+.root rect { fill: var(--sheet); stroke: var(--accent); stroke-width: 1.4; }
+.ext rect { fill: var(--ext); stroke: var(--line); }
+.data rect { fill: var(--data); stroke: var(--line); }
+.dashed rect { stroke-dasharray: 5 4; }
+.t { font: 600 13px var(--mono); fill: var(--fg); }
+.s, .lbl { font: 11.5px var(--sans); fill: var(--muted); }
+path.flow { stroke: var(--accent); stroke-width: 1.7; fill: none; }
+path.use { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+path.dashed { stroke-dasharray: 5 4; }
+.ah-f { fill: var(--accent); }
+.ah-u { fill: var(--muted); }
+</style>
+<rect class="bg" x="0" y="0" width="1400" height="830"/>
+<defs>
+  <marker id="ah-f" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-f" d="M0 0 L10 5 L0 10 z"/></marker>
+  <marker id="ah-u" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path class="ah-u" d="M0 0 L10 5 L0 10 z"/></marker>
+</defs>
+<rect class="z-phone" x="14" y="14" width="1372" height="636" rx="14"/>
+<text class="zone" x="32" y="38">Android phone</text>
+<rect class="z-app" x="40" y="56" width="1320" height="454" rx="14"/>
+<text class="zone" text-anchor="end" x="1342" y="80">Strongify app · Expo + React Native · TypeScript</text>
+<rect class="z-layer" x="54" y="100" width="280" height="390" rx="14"/>
+<text class="zone" x="72" y="124">Device I/O · src/io</text>
+<rect class="z-layer" x="374" y="100" width="280" height="390" rx="14"/>
+<text class="zone" x="392" y="124">UI</text>
+<rect class="z-core" x="694" y="100" width="280" height="390" rx="14"/>
+<text class="zone" x="712" y="124">Data access · src/db</text>
+<rect class="z-layer" x="1014" y="100" width="326" height="390" rx="14"/>
+<text class="zone" x="1032" y="124">Domain · src/domain</text>
+<g class="root"><rect x="390" y="140" width="248" height="66" rx="7"/>
+<text class="t" x="402" y="161">_layout.tsx</text>
+<text class="s" x="402" y="178">root layout and splash screen</text>
+<text class="s" x="402" y="194">useStartup() → StartupRoot</text>
+</g>
+<g class="comp"><rect x="390" y="226" width="248" height="66" rx="7"/>
+<text class="t" x="402" y="247">src/app/</text>
+<text class="s" x="402" y="264">screens, Expo Router: 4 tabs</text>
+<text class="s" x="402" y="280">and 2 full-screen modals</text>
+</g>
+<g class="comp"><rect x="390" y="312" width="248" height="66" rx="7"/>
+<text class="t" x="402" y="333">components/ · hooks/</text>
+<text class="s" x="402" y="350">active workout, forms, charts</text>
+<text class="s" x="402" y="366">useAction: RuleViolation → alert</text>
+</g>
+<g class="comp"><rect x="390" y="398" width="248" height="66" rx="7"/>
+<text class="t" x="402" y="419">database-provider.tsx</text>
+<text class="s" x="402" y="436">useRead · useWrite</text>
+<text class="s" x="402" y="452">re-reads after every write</text>
+</g>
+<path class="flow" d="M514 208 V224" marker-end="url(#ah-f)"/>
+<path class="flow" d="M514 294 V310" marker-end="url(#ah-f)"/>
+<path class="flow" d="M514 380 V396" marker-end="url(#ah-f)"/>
+<g class="comp"><rect x="70" y="140" width="248" height="66" rx="7"/>
+<text class="t" x="82" y="161">share-text-file.ts</text>
+<text class="s" x="82" y="178">expo-sharing: export a file</text>
+</g>
+<g class="comp"><rect x="70" y="226" width="248" height="66" rx="7"/>
+<text class="t" x="82" y="247">pick-text-file.ts</text>
+<text class="s" x="82" y="264">expo-document-picker: import</text>
+</g>
+<g class="comp"><rect x="70" y="312" width="248" height="66" rx="7"/>
+<text class="t" x="82" y="333">rest-timer-notification.ts</text>
+<text class="s" x="82" y="350">expo-notifications, alarm clock</text>
+<text class="s" x="82" y="366">on time with the screen off</text>
+</g>
+<g class="comp"><rect x="70" y="398" width="248" height="66" rx="7"/>
+<text class="t" x="82" y="419">before-import-copy.ts</text>
+<text class="s" x="82" y="436">expo-file-system: a copy</text>
+<text class="s" x="82" y="452">to undo an import</text>
+</g>
+<path class="flow" d="M388 259 H320" marker-end="url(#ah-f)"/>
+<path class="flow" d="M388 345 H320" marker-end="url(#ah-f)"/>
+<g class="comp"><rect x="710" y="140" width="248" height="66" rx="7"/>
+<text class="t" x="722" y="161">use-startup.ts</text>
+<text class="s" x="722" y="178">run migrations, sync the</text>
+<text class="s" x="722" y="194">built-ins, tidy old edits</text>
+</g>
+<g class="comp"><rect x="710" y="226" width="248" height="66" rx="7"/>
+<text class="t" x="722" y="247">workouts.ts · routines.ts</text>
+<text class="s" x="722" y="264">exercises, settings, progress</text>
+<text class="s" x="722" y="280">throw RuleViolation</text>
+</g>
+<g class="comp"><rect x="710" y="312" width="248" height="66" rx="7"/>
+<text class="t" x="722" y="333">backup.ts · sets-csv.ts</text>
+<text class="s" x="722" y="350">backup-import.ts</text>
+<text class="s" x="722" y="366">JSON backup, Sets as CSV</text>
+</g>
+<g class="comp"><rect x="710" y="398" width="248" height="66" rx="7"/>
+<text class="t" x="722" y="419">client.ts · schema.ts</text>
+<text class="s" x="722" y="436">expo-sqlite, WAL, foreign keys</text>
+<text class="s" x="722" y="452">Drizzle tables + migrations</text>
+</g>
+<path class="flow" d="M640 173 H708" marker-end="url(#ah-f)"/>
+<path class="flow" d="M640 431 H676 V259 H708" marker-end="url(#ah-f)"/>
+<g class="comp"><rect x="1030" y="140" width="294" height="66" rx="7"/>
+<text class="t" x="1042" y="161">weight.ts · estimated-1rm.ts</text>
+<text class="s" x="1042" y="178">kg and lb, Epley 1RM</text>
+</g>
+<g class="comp"><rect x="1030" y="226" width="294" height="66" rx="7"/>
+<text class="t" x="1042" y="247">personal-records.ts</text>
+<text class="s" x="1042" y="264">Personal Records, progress</text>
+</g>
+<g class="comp"><rect x="1030" y="312" width="294" height="66" rx="7"/>
+<text class="t" x="1042" y="333">workout-state.ts</text>
+<text class="s" x="1042" y="350">placeholder.ts: pre-filled Sets</text>
+<text class="s" x="1042" y="366">pure: lint bans React, Expo, db</text>
+</g>
+<g class="comp dashed"><rect x="1030" y="398" width="294" height="66" rx="7"/>
+<text class="t" x="1042" y="419">catalog.ts</text>
+<text class="s" x="1042" y="436">generated: built-in</text>
+<text class="s" x="1042" y="452">Exercises and Routines</text>
+</g>
+<path class="flow" d="M960 259 H1028" marker-end="url(#ah-f)"/>
+<g class="ext"><rect x="70" y="548" width="248" height="66" rx="7"/>
+<text class="t" x="82" y="569">Android</text>
+<text class="s" x="82" y="586">notifications, share sheet,</text>
+<text class="s" x="82" y="602">files, document picker</text>
+</g>
+<g class="data"><rect x="710" y="548" width="248" height="66" rx="7"/>
+<text class="t" x="722" y="569">strongify.db</text>
+<text class="s" x="722" y="586">SQLite file on the phone</text>
+<text class="s" x="722" y="602">one lifter, no account</text>
+</g>
+<path class="use" d="M194 466 V546" marker-end="url(#ah-u)"/>
+<path class="use" d="M834 466 V546" marker-start="url(#ah-u)" marker-end="url(#ah-u)"/>
+<text class="lbl" x="844" y="530">SQL</text>
+<rect class="z-build" x="14" y="676" width="1372" height="140" rx="14"/>
+<text class="zone" x="32" y="700">Build time · development machine</text>
+<g class="data"><rect x="710" y="720" width="248" height="66" rx="7"/>
+<text class="t" x="722" y="741">built-in-catalog.md</text>
+<text class="s" x="722" y="758">docs/: the built-in Exercises</text>
+<text class="s" x="722" y="774">and Routines</text>
+</g>
+<g class="comp"><rect x="1030" y="720" width="294" height="66" rx="7"/>
+<text class="t" x="1042" y="741">generate-catalog.js</text>
+<text class="s" x="1042" y="758">npm run generate:catalog</text>
+</g>
+<path class="use" d="M960 753 H1028" marker-end="url(#ah-u)"/>
+<path class="use dashed" d="M1177 718 V466" marker-end="url(#ah-u)"/>
+</svg>

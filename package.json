@@ -59,7 +59,8 @@
     "typecheck": "node ./scripts/generate-expo-types.js && tsc --noEmit",
     "check": "npm run typecheck && npm run lint && npm test",
     "prepare": "git config core.hooksPath .githooks",
-    "check:generated": "sh ./scripts/check-generated.sh"
+    "check:generated": "sh ./scripts/check-generated.sh",
+    "draw:architecture": "tsx ./scripts/draw-architecture.ts"
   },
   "private": true,
   "jest": {
