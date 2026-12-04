@@ -37,6 +37,12 @@ npm run db:snapshot-fixture  # before adding a migration: snapshot the current s
 
 A pre-commit hook runs `npm run check`, and CI runs both checks on every push.
 
+## Architecture
+
+![Strongify architecture](docs/architecture.svg)
+
+`scripts/architecture-diagram.ts` draws this diagram. After changing it, run `npm run draw:architecture`; `npm test` fails while the SVG is out of date. Add `-- --preview` to also render a PNG to look at (macOS only).
+
 ## Project layout
 
 | Path | Contents |

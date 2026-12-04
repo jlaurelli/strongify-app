@@ -12,6 +12,7 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 
 - Use the vocabulary in `GLOSSARY.md` for names in code, UI copy and conversation.
 - Read `docs/adr/` before changing architecture, storage, or how weights are stored.
+- The code is the source of truth for the architecture; `docs/architecture.svg` is drawn for people. When a change adds, removes or renames something the diagram shows, edit `scripts/architecture-diagram.ts` to match the code and run `npm run draw:architecture` in the same change.
 - Domain rules live in `src/domain/`; data access in `src/db/`, as functions taking a `Database` (expo-sqlite in the app, in-memory better-sqlite3 in tests) that throw `RuleViolation` when an operation would break a rule.
 - To change `src/db/schema.ts`: run `npm run db:snapshot-fixture` (freezes installed apps' data at the current newest migration, which `src/db/__tests__/migrations.test.ts` upgrades), then edit the schema, then run `npm run db:generate` to create the migration. Commit the fixture with the migration.
 - `src/domain/catalog.ts` is generated: edit `docs/built-in-catalog.md`, then run `npm run generate:catalog`.
