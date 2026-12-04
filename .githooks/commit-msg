@@ -1,5 +1,5 @@
 #!/bin/sh
-# The user is the sole author of every commit (~/projects/CLAUDE.md):
+# The user is the sole author of every commit:
 # rejects co-author trailers and Claude attribution lines.
 
 if git stripspace --strip-comments < "$1" |
